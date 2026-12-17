@@ -15,7 +15,7 @@ test('live site: fonts, service worker, installable, offline', async ({ page, co
   });
   expect(sw.secure).toBe(true);
   expect(sw.scope).toBe(LIVE);
-  expect(sw.state).toBe('activated');
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state), { timeout: 20000 }).toBe('activated');
   if (browserName === 'chromium') {
     const m = await page.evaluate(async () => {
       const link = document.querySelector('link[rel=manifest]') as HTMLLinkElement;

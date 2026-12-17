@@ -24,7 +24,7 @@ export function Counting({ wirdId, onBack }: Props) {
   const [draft, setDraft] = useState('');
   const [popAt, setPopAt] = useState(-1);
   const [confirmReset, setConfirmReset] = useState(false);
-  const lastTap = useRef(0);
+  const lastTap = useRef(-Infinity);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Dark status/browser chrome while counting (Android, Safari tab); restored on exit.

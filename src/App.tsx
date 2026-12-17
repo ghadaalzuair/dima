@@ -28,7 +28,7 @@ function useStack() {
 
   const depth = useRef(0);
   depth.current = stack.length;
-  const lastPush = useRef(0);
+  const lastPush = useRef(-Infinity);
   const push = useCallback((r: Route) => {
     const now = performance.now();
     if (now - lastPush.current < 400) return; // a double tap must not open the screen twice

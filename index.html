@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ديمة</title>
+<meta name="description" content="ديمة — ورد يومي، ذكر، وقراءة قرآن، بخصوصية تامة على جهازك.">
+<meta name="theme-color" content="#F8F8FA">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ديمة">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="preload" href="fonts/tajawal-arabic-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/tajawal-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/noto-naskh-arabic-arabic-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* Launch splash (01-splash). Inline so it is the very first frame, before any script runs. */
+  html,body{margin:0;background:#F8F8FA}
+  #splash{position:fixed;inset:0;z-index:50;background:#F8F8FA;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease}
+  #splash .g{display:flex;flex-direction:column;align-items:center;transform:translateY(-28px)}
+  #splash .w{width:110px;height:64px;color:#3A4DA6;display:block}
+  #splash p{margin:36px 0 0;font:500 22px/40px 'Noto Naskh Arabic',serif;color:#121526;opacity:0}
+  #splash span{margin-top:2px;font:500 14px/20px 'Tajawal',sans-serif;color:#626880;opacity:0}
+  #splash.fonts p,#splash.fonts span{opacity:1}
+  #splash.out{opacity:0}
+  @media (prefers-reduced-motion: reduce){#splash{transition:opacity .35s linear}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+  <div class="g">
+    <svg class="w" viewBox="18 -22 244 142" role="img" aria-label="ديمة"><g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter"><path d="M206 20 Q238 36 242 70 H190"/><path d="M170 38 V70 H66"/><circle cx="118" cy="86" r="17"/><path d="M72 70 C36 70 34 22 58 22 C82 22 86 58 72 70 Z"/></g><g fill="currentColor"><rect x="40" y="-14" width="16" height="16"/><rect x="62" y="-14" width="16" height="16"/><rect x="144" y="92" width="16" height="16"/><rect x="166" y="92" width="16" height="16"/></g></svg>
+    <p lang="ar">«كَانَ عَمَلُهُ دِيمَةً»</p>
+    <span>متفق عليه</span>
+  </div>
+</div>
+<script>
+  // The splash shows once per session, never on return from background or on reload.
+  try {
+    if (sessionStorage.getItem('dima.splash')) document.getElementById('splash').remove();
+    else sessionStorage.setItem('dima.splash', '1');
+  } catch (e) {}
+  // Text appears only once its real fonts are ready (never in a fallback face).
+  if (document.fonts && document.getElementById('splash')) {
+    Promise.all([
+      document.fonts.load("500 22px 'Noto Naskh Arabic'", 'كَانَ عَمَلُهُ دِيمَةً'),
+      document.fonts.load("500 14px 'Tajawal'", 'متفق عليه')
+    ]).then(function () { var s = document.getElementById('splash'); if (s) s.classList.add('fonts'); });
+  }
+</script>
+<div id="root"></div>
+<script type="module" src="./src/main.tsx"></script>
+</body>
+</html>

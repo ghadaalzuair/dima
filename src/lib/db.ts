@@ -1,0 +1,108 @@
+// IndexedDB persistence. All personal data stays on this device; nothing is ever sent anywhere.
+//
+// Versioning: bump DB_VERSION and add a step to `migrate` for every schema change.
+// Steps are additive and run in order, so an update never clears existing data.
+
+import type { DayRecord, Wird } from './model';
+
+export const DB_NAME = 'dima';
+export const DB_VERSION = 1;
+
+type MetaKey = 'firstUse' | 'schema';
+
+function migrate(db: IDBDatabase, oldVersion: number): void {
+  if (oldVersion < 1) {
+    db.createObjectStore('wirds', { keyPath: 'id' });
+    db.createObjectStore('days', { keyPath: 'date' });
+    db.createObjectStore('meta');
+  }
+  // if (oldVersion < 2) { … future steps … }
+}
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const req = factory.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (ev) => migrate(req.result, ev.oldVersion);
+    req.onsuccess = () => {
+      const db = req.result;
+      // Another tab opened a newer version: close so its upgrade can proceed.
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(new Error('IndexedDB upgrade blocked'));
+  });
+  dbPromise.catch(() => (dbPromise = null));
+  return dbPromise;
+}
+
+/** For tests only. */
+export function resetDbHandle(): void {
+  dbPromise = null;
+}
+
+function done(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error('transaction aborted'));
+  });
+}
+
+function all<T>(store: IDBObjectStore): Promise<T[]> {
+  return new Promise((resolve, reject) => {
+    const r = store.getAll();
+    r.onsuccess = () => resolve(r.result as T[]);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+export interface Snapshot {
+  wirds: Wird[];
+  days: DayRecord[];
+  firstUse?: string;
+}
+
+export async function loadAll(): Promise<Snapshot> {
+  const db = await openDb();
+  const tx = db.transaction(['wirds', 'days', 'meta'], 'readonly');
+  const [wirds, days, firstUse] = await Promise.all([
+    all<Wird>(tx.objectStore('wirds')),
+    all<DayRecord>(tx.objectStore('days')),
+    new Promise<string | undefined>((resolve, reject) => {
+      const r = tx.objectStore('meta').get('firstUse' satisfies MetaKey);
+      r.onsuccess = () => resolve(r.result as string | undefined);
+      r.onerror = () => reject(r.error);
+    }),
+  ]);
+  return { wirds, days, firstUse };
+}
+
+export interface WriteSet {
+  wirds?: Wird[];
+  days?: DayRecord[];
+  firstUse?: string;
+}
+
+/** One atomic transaction: wird changes and the day records they affect are saved together. */
+export async function write(set: WriteSet): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(['wirds', 'days', 'meta'], 'readwrite');
+  for (const w of set.wirds ?? []) tx.objectStore('wirds').put(w);
+  for (const d of set.days ?? []) tx.objectStore('days').put(d);
+  if (set.firstUse) tx.objectStore('meta').put(set.firstUse, 'firstUse' satisfies MetaKey);
+  await done(tx);
+}
+
+/** Ask the browser not to evict our storage under pressure (granted silently where supported). */
+export async function requestPersistence(): Promise<boolean> {
+  try {
+    if (!navigator.storage?.persist) return false;
+    if (await navigator.storage.persisted()) return true;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}

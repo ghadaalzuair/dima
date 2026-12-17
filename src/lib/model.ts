@@ -40,7 +40,6 @@ export interface DayRecord {
 }
 
 export const MAX_TARGET = 100000;
-export const MAX_NAME = 40;
 
 export function activeWirds(wirds: Wird[]): Wird[] {
   return wirds.filter((w) => !w.archivedOn).sort((a, b) => a.order - b.order);

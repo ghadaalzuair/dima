@@ -156,3 +156,20 @@ test('rolls over at midnight while open', async ({ page }) => {
   await page.getByRole('button', { name: /^الأربعاء ٢٢/ }).click();
   await expect(page.locator('.wd-item .q')).toHaveText('١ من ٥');
 });
+
+test('long names and long dhikr text save with no time', async ({ page }) => {
+  await openApp(page);
+  const name = 'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير';
+  const text = 'سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيمِ '.repeat(40).trim();
+  await page.getByRole('button', { name: 'ورد جديد' }).click();
+  await page.getByLabel('الاسم').fill(name);
+  await page.getByLabel('العدد اليومي').fill('10');
+  await page.getByLabel('نص الذكر').fill(text);
+  await page.getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.getByRole('heading', { name: 'ورد جديد' })).toHaveCount(0);
+  await page.getByRole('button', { name: new RegExp('^' + name) }).click();
+  await expect(page.locator('.c-text')).toHaveText(text);
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.fonts === 'ok');
+  await expect(page.getByRole('button', { name: new RegExp('^' + name + '، ٠ من ١٠$') })).toBeVisible();
+});

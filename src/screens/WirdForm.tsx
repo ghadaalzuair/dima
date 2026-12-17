@@ -12,6 +12,13 @@ interface Props {
   onClose: () => void;
 }
 
+/** The dhikr field grows with its text, so long recitations stay fully visible while typing. */
+function grow(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight}px`;
+}
+
 export function WirdForm({ wirdId, onClose }: Props) {
   const store = useStoreApi();
   const { wirds } = useAppState();
@@ -83,7 +90,6 @@ export function WirdForm({ wirdId, onClose }: Props) {
                 id="f-name"
                 ref={nameRef}
                 value={draft.name}
-                maxLength={60}
                 placeholder="الاستغفار"
                 autoComplete="off"
                 enterKeyHint="next"
@@ -129,7 +135,6 @@ export function WirdForm({ wirdId, onClose }: Props) {
                 <input
                   id="f-cu"
                   value={draft.customUnit}
-                  maxLength={16}
                   placeholder="ركعة"
                   autoComplete="off"
                   onChange={(e) => set('customUnit', e.target.value)}
@@ -143,8 +148,7 @@ export function WirdForm({ wirdId, onClose }: Props) {
               <input
                 id="f-meta"
                 value={draft.meta}
-                maxLength={40}
-                placeholder="بعد العصر"
+                placeholder="اختياري"
                 autoComplete="off"
                 onChange={(e) => set('meta', e.target.value)}
               />
@@ -157,7 +161,8 @@ export function WirdForm({ wirdId, onClose }: Props) {
                 lang="ar"
                 rows={2}
                 value={draft.text}
-                maxLength={400}
+                ref={(el) => grow(el)}
+                onInput={(e) => grow(e.currentTarget)}
                 placeholder="اختياري"
                 onChange={(e) => set('text', e.target.value)}
               />

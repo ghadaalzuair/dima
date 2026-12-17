@@ -64,6 +64,17 @@ describe('validation', () => {
     const r = validateDraft({ ...base, name: '  الاستغفار  ', meta: ' بعد العصر ' });
     expect(r.ok && r.value).toMatchObject({ name: 'الاستغفار', target: 100, meta: 'بعد العصر' });
   });
+  it('has no length limits and needs no time', () => {
+    const name = 'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير'.repeat(3);
+    const text = 'سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيمِ '.repeat(100);
+    const r = validateDraft({ ...base, name, text, meta: '' });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.value.name).toBe(name);
+      expect(r.value.text).toBe(text.trim());
+      expect(r.value.meta).toBeUndefined();
+    }
+  });
   it('rejects empty names, zero/negative/huge/non-numeric targets and empty custom units', () => {
     expect(validateDraft({ ...base, name: ' ' }).ok).toBe(false);
     expect(validateDraft({ ...base, target: '٠' }).ok).toBe(false);

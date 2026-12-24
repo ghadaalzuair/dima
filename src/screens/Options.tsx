@@ -108,6 +108,18 @@ export function Options({ onBack }: { onBack: () => void }) {
           </section>
 
           <section className="o-sec">
+            <h2 id="o-theme">المظهر</h2>
+            <div className="seg" role="radiogroup" aria-labelledby="o-theme" style={{ ['--n' as string]: 3 }}>
+              {([['dark', 'داكن'], ['light', 'فاتح'], ['system', 'حسب الجوال']] as const).map(([v, label]) => (
+                <button key={v} role="radio" aria-checked={prefs.theme === v} onClick={() => store.setPrefs({ theme: v })}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="o-hint">شاشة العدّ كحلية دائمًا، في المظهرين.</p>
+          </section>
+
+          <section className="o-sec">
             <h2>تذكير يومي</h2>
             <p className="o-hint">يُضاف إلى تقويم جوالك تنبيهًا يتكرر كل يوم، فيصلك حتى والتطبيق مغلق. لا يُرسل شيء إلى أي مكان.</p>
             <div className="field o-time">

@@ -137,3 +137,25 @@ for (const [name, w, h] of [['320', 320, 568], ['se', 375, 667], ['promax', 440,
     await ctx.close();
   });
 }
+
+test('light theme', async ({ page }) => {
+  await seeded(page);
+  await page.evaluate(() => localStorage.setItem('dima.theme', 'light'));
+  await page.getByRole('button', { name: 'الخيارات' }).click();
+  await page.getByRole('radio', { name: 'فاتح' }).click();
+  await page.locator('.nav-back:visible').first().click();
+  await iphoneInsets(page);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}/light-01-today.png` });
+  await page.getByRole('button', { name: /^الاستغفار،/ }).click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}/light-02-counting.png` });
+  await page.locator('.nav-back:visible').first().click();
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: 'السجل', exact: true }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/light-03-record.png` });
+  await page.locator('.scroll').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/light-04-record-weeks.png` });
+});

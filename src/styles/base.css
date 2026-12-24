@@ -59,6 +59,8 @@ input, textarea {
   padding-inline: var(--safe-right) var(--safe-left); /* landscape: keep clear of the notch */
   background: var(--bg);
 }
+/* Light theme: the status-bar area stays navy (iOS keeps a white clock for an installed app). */
+[data-theme='light'] .screen { background: linear-gradient(#1D2652, #1D2652) top / 100% var(--safe-top) no-repeat, var(--bg); }
 .scroll {
   flex: 1; min-height: 0;
   overflow-y: auto; overflow-x: hidden;

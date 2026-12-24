@@ -16,8 +16,11 @@ export interface Prefs {
   haptics: boolean;
   /** Last time chosen for a calendar reminder, "HH:MM" (the reminder itself lives in the phone's calendar). */
   reminderTime: string;
+  /** المظهر: dark (default), light, or follow the phone. */
+  theme: Theme;
 }
-export const DEFAULT_PREFS: Prefs = { dayStartHour: 0, haptics: true, reminderTime: '08:00' };
+export type Theme = 'dark' | 'light' | 'system';
+export const DEFAULT_PREFS: Prefs = { dayStartHour: 0, haptics: true, reminderTime: '08:00', theme: 'dark' };
 
 function migrate(db: IDBDatabase, oldVersion: number): void {
   if (oldVersion < 1) {

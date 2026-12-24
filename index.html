@@ -8,7 +8,7 @@
 <!-- One night canvas on every screen: the iOS status bar is translucent with a white clock,
      drawn over the same colour as the page — never a white strip, never a seam. -->
 <meta name="theme-color" content="#1D2652">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ديمة">
@@ -62,6 +62,11 @@
   </div>
 </div>
 <script>
+  // المظهر before the first paint (the setting itself lives in IndexedDB; this is its echo).
+  try {
+    var t = localStorage.getItem('dima.theme');
+    if (t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light';
+  } catch (e) {}
   // The splash shows once per session, never on return from background or on reload.
   try {
     if (sessionStorage.getItem('dima.splash')) document.getElementById('splash').remove();

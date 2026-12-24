@@ -86,6 +86,7 @@ export function parseBackup(text: string): ParseResult {
     prefs = {};
     if (p.dayStartHour === 0 || p.dayStartHour === 3) prefs.dayStartHour = p.dayStartHour;
     if (typeof p.haptics === 'boolean') prefs.haptics = p.haptics;
+    if (p.theme === 'dark' || p.theme === 'light' || p.theme === 'system') prefs.theme = p.theme;
     if (typeof p.reminderTime === 'string' && /^\d{2}:\d{2}$/.test(p.reminderTime)) prefs.reminderTime = p.reminderTime;
   }
   // Rebuilt field by field: nothing unknown from a file is ever written into the database.

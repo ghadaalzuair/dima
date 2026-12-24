@@ -51,6 +51,18 @@ export function Record() {
 
   const stats = useMemo(() => reflection(days, wirds, today, firstUse), [days, wirds, today, firstUse]);
 
+  /** The last four weeks (oldest first, read right to left): complete days out of seven. */
+  const weeks = useMemo(() => {
+    const labels = ['قبل ثلاثة أسابيع', 'قبل أسبوعين', 'الأسبوع الماضي', 'هذا الأسبوع'];
+    const win = stats.window;
+    return labels.map((label, i) => {
+      const end = win.length - 7 * (3 - i);
+      const span = win.slice(Math.max(0, end - 7), end);
+      const inUse = span.filter((d) => diffDays(d.date, firstUse ?? today) >= 0);
+      return { label, tracked: inUse.length, complete: inUse.filter((d) => d.status === 'complete').length };
+    });
+  }, [stats, firstUse, today]);
+
   function go(dir: -1 | 1) {
     if (dir === -1 && !canPrev) return;
     if (dir === 1 && !canNext) return;
@@ -60,14 +72,7 @@ export function Record() {
     setSelected(m.days.includes(today) ? today : diffDays(lastDay, today) < 0 ? lastDay : m.days[0]);
   }
 
-  /** A tap on a bar opens that day: its month in the calendar, and its detail. */
   const detailRef = useRef<HTMLElement>(null);
-  function pickDay(d: DayKey) {
-    const m = hijriMonthOf(d);
-    if (m.y !== month.y || m.m !== month.m) setMonth(m);
-    setSelected(d);
-    detailRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }
 
   const sel = summarize(selected, days.get(selected), today);
   const selEntries = days.get(selected)?.entries ?? [];
@@ -173,50 +178,36 @@ export function Record() {
         </section>
 
         {stats.perWird.length > 0 && stats.tracked > 0 && (
-          <section className="r-steady" aria-labelledby="r-steady-h">
-            <h2 id="r-steady-h">آخر ثلاثين يومًا</h2>
-            <p className="r-lead">
-              <strong>{completeDaysPhrase(stats.complete)}</strong>
-              {stats.complete > 0 ? ` من ${daysPhrase(stats.tracked)}` : ''}
-            </p>
-            <p className="sub">ارتفاع العمود: ما أتممته من أورادك في ذلك اليوم. العمود الممتلئ: أتممتها كلها.</p>
-            <div className="chart">
-              <span className="chart-top" aria-hidden="true">كلها</span>
-              <ol className="bars">
-                {stats.window.map((d, i) => {
-                  const before = diffDays(d.date, firstUse ?? today) < 0;
-                  const share = d.n > 0 ? d.k / d.n : 0;
-                  const label = `${weekdayName(d.date)} ${ar(hijri(d.date).d)} ${HIJRI_MONTHS[hijri(d.date).m - 1]}، ${
-                    d.n > 0 ? kOfNWords(d.k, d.n) : 'لا يوجد سجل'
-                  }`;
-                  const tick = i === stats.window.length - 1 ? 'اليوم' : (stats.window.length - 1 - i) % 7 === 0 ? ar(hijri(d.date).d) : '';
-                  return (
-                    <li key={d.date} className={d.date === selected ? 'sel' : undefined}>
-                      {before ? (
-                        <span className="bar-hit" aria-hidden="true" />
-                      ) : (
-                        <button className="bar-hit" aria-label={label} aria-pressed={d.date === selected} onClick={() => pickDay(d.date)}>
-                          {d.n > 0 && d.k > 0 ? (
-                            <span className={share >= 1 ? 'bar full' : 'bar'} style={{ height: `${Math.max(8, share * 100)}%` }} />
-                          ) : (
-                            <span className="bar none" />
-                          )}
-                        </button>
-                      )}
-                      <span className="tick" aria-hidden="true">{tick}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-            <ul className="per" aria-label="كل ورد">
-              {stats.perWird.map((w) => (
-                <li key={w.wirdId}>
-                  <span className="nmx">{w.name}</span>
-                  <span className="q">{ar(w.done)} من {ar(w.tracked)}</span>
+          <section className="r-weeks" aria-labelledby="r-weeks-h">
+            <h2 id="r-weeks-h">أيامك التامّة كل أسبوع</h2>
+            <ol className="weeks">
+              {weeks.map((w) => (
+                <li key={w.label} className={w.tracked === 0 ? 'off' : undefined}>
+                  <span className="wk-v" aria-hidden="true">
+                    {w.tracked === 0 ? '' : ar(w.complete)}
+                    {w.tracked > 0 && w.tracked < 7 && <small> من {ar(w.tracked)}</small>}
+                  </span>
+                  <span className="wk-track" aria-hidden="true">
+                    {w.tracked > 0 && <span className="wk-bar" style={{ height: `${(w.complete / 7) * 100}%` }} />}
+                  </span>
+                  <span className="wk-l">{w.label}</span>
+                  <span className="sr">
+                    {w.tracked === 0 ? 'لم تبدأ بعد' : `${completeDaysPhrase(w.complete)} من ${daysPhrase(w.tracked)}`}
+                  </span>
                 </li>
               ))}
-            </ul>
+            </ol>
+            <details className="per-wrap">
+              <summary>لكل ورد، آخر ثلاثين يومًا</summary>
+              <ul className="per">
+                {stats.perWird.map((pw) => (
+                  <li key={pw.wirdId}>
+                    <span className="nmx">{pw.name}</span>
+                    <span className="q">{ar(pw.done)} من {ar(pw.tracked)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </section>
         )}
       </div>

@@ -103,3 +103,60 @@
   --safe-right: env(safe-area-inset-right, 0px);
   color-scheme: dark;
 }
+
+/* ---- Light theme (الخيارات ← المظهر). Same roles, paper and ink. ----
+   The counting screen stays navy in both themes (the original design), and on an installed iPhone the
+   status-bar area stays navy too: iOS fixes the clock's colour (white) at install, so it needs a dark edge. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #F8F8FA;
+  --bg-deep: #EEF0F6;
+  --surface: #FFFFFF;
+  --surface-raised: #F1F3F9;
+  --hairline: #DDE0E8;
+  --hairline-strong: #C3C7D3;
+  --scrim: rgb(18 21 38 / 0.45);
+  --fg: #121526;
+  --fg-muted: #3B4054;
+  --fg-subtle: #5A6078;
+  --accent: #3A4DA6;
+  --accent-strong: #2F3F8A;
+  --on-accent: #F3F4FA;
+  --danger: #B3261E;
+  --focus: #3A4DA6;
+  --pressed: rgb(58 77 166 / 0.08);
+  --vessel-empty: #7E88B6;
+  --vessel-edge: #5164B6;
+  --vessel-water: #3A4DA6;
+  --vessel-mist: #7584C6;
+  --vessel-next: #2F3F8A;
+}
+/* Navy wherever the design is navy, whatever the theme. */
+:root[data-theme='light'] .counting {
+  color-scheme: dark;
+  /* ---- semantic: surfaces ---- */
+  --bg: var(--ink-950);
+  --bg-deep: var(--ink-1000);
+  --surface: var(--ink-900);
+  --surface-raised: var(--ink-850);
+  --hairline: var(--ink-800);
+  --hairline-strong: var(--ink-700);
+  --scrim: rgb(10 14 36 / 0.62);
+  /* ---- semantic: text ---- */
+  --fg: var(--ink-50);
+  --fg-muted: var(--ink-200);
+  --fg-subtle: var(--ink-400);
+  /* ---- semantic: interactive ---- */
+  --accent: var(--rain-500);
+  --accent-strong: var(--rain-300);
+  --on-accent: var(--ink-950);
+  --danger: var(--ember-300);
+  --focus: var(--rain-300);
+  --pressed: rgb(169 189 242 / 0.10);
+  /* ---- semantic: the vessel (progress) ---- */
+  --vessel-empty: var(--ink-600);   /* 3.5:1 on bg */
+  --vessel-edge: var(--ink-500);    /* started: 5.3:1 */
+  --vessel-water: var(--rain-500);  /* water / complete: 9.9:1 */
+  --vessel-mist: var(--ink-600);    /* a started day in the record */
+  --vessel-next: var(--rain-300);
+}

@@ -132,6 +132,19 @@ export function App() {
 
   useEffect(() => setHapticsEnabled(prefs.haptics), [prefs.haptics]);
 
+  // المظهر: applied to <html>, remembered for the very first paint of the next launch (index.html).
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: light)');
+    const apply = () => {
+      const light = prefs.theme === 'light' || (prefs.theme === 'system' && mq.matches);
+      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    };
+    apply();
+    try { localStorage.setItem('dima.theme', prefs.theme); } catch { /* private mode: fine */ }
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [prefs.theme]);
+
   // The tab screens underneath a pushed screen are unreachable for touch, keyboard and screen readers.
   const hostRef = useRef<HTMLDivElement>(null);
   useEffect(() => {

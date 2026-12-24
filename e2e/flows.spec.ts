@@ -173,6 +173,8 @@ test('record reads real data; future days are inert', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^الخميس ٢٣ جمادى الآخرة$/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'الشهر التالي' })).toBeDisabled();
   await expect(page.locator('.per .q')).toHaveText(['١ من ١']);
+  await expect(page.locator('.weeks li').last().locator('.wk-v')).toHaveText('١');
+  await expect(page.locator('.weeks li.off')).toHaveCount(3); // weeks before first use: nothing drawn
   // 1 Jumada al-Akhirah 1448 is a Wednesday: four leading blanks (Sat…Tue) hold their columns.
   const blanks = page.locator('.cal:not(.heads) li.blank');
   await expect(blanks).toHaveCount(4);
@@ -266,11 +268,9 @@ test('rolls over at midnight while open; yesterday stays in the record', async (
   await tab(page, 'السجل');
   await page.locator('.cal').getByRole('button', { name: /^الأربعاء ٢٢/ }).click();
   await expect(page.locator('.r-detail .q')).toHaveText(['١ من ٥']);
-  // The chart: one bar per day; tapping a bar opens that day too.
-  await page.locator('.cal').getByRole('button', { name: /^الخميس ٢٣/ }).click();
-  await page.locator('.bars').getByRole('button', { name: /^الأربعاء ٢٢/ }).click();
-  await expect(page.locator('.r-detail h2')).toHaveText(/^الأربعاء ٢٢ جمادى الآخرة/);
-  await expect(page.locator('.r-detail .q')).toHaveText(['١ من ٥']);
+  // The weekly chart: this week has two days in use (yesterday and today), none complete.
+  await expect(page.locator('.weeks li').last()).toContainText('هذا الأسبوع');
+  await expect(page.locator('.weeks li').last().locator('.wk-v')).toHaveText('٠');
 });
 
 test('long names and long dhikr text save, with no time set', async ({ page }) => {
@@ -291,4 +291,23 @@ test('long names and long dhikr text save, with no time set', async ({ page }) =
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.fonts === 'ok');
   await expect(page.getByRole('button', { name: new RegExp('^' + name + '، ٠ من ١٠$') })).toBeVisible();
+});
+
+test('light theme: paper screens, navy counting, remembered from the first paint', async ({ page }) => {
+  await openApp(page);
+  await addWird(page, { name: 'أ', target: '10' });
+  await page.getByRole('button', { name: 'الخيارات' }).click();
+  await page.getByRole('radio', { name: 'فاتح' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await back(page);
+  const bg = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await bg('.screen-host .screen')).toBe('rgb(248, 248, 250)');
+  await page.getByRole('button', { name: /^أ،/ }).click();
+  expect(await bg('.counting')).toBe('rgb(29, 38, 82)');
+  await back(page);
+  await page.reload();
+  // Set by the inline script before the app runs: no dark flash on launch.
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
+  await page.waitForFunction(() => document.documentElement.dataset.fonts === 'ok');
+  await expect(page.getByRole('button', { name: /^أ، ٠ من ١٠/ })).toBeVisible();
 });

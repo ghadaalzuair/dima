@@ -35,3 +35,25 @@ describe('WCAG contrast of the design tokens', () => {
   ];
   it.each(graphics)('state graphic %s on %s ≥ 3:1', (f, b) => expect(ratio(f, b)).toBeGreaterThanOrEqual(3));
 });
+
+describe('WCAG contrast of the light theme', () => {
+  const block = css.slice(css.indexOf(":root[data-theme='light'] {"), css.indexOf(':root[data-theme=\'light\'] .counting'));
+  const light = (name: string): string => {
+    const m = block.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6});`));
+    if (!m) throw new Error(`light token --${name} not found`);
+    return m[1];
+  };
+  const r = (a: string, b: string) => {
+    const [x, y] = [lum(light(a)), lum(light(b))].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  };
+  const text: [string, string][] = [
+    ['fg', 'bg'], ['fg-muted', 'bg'], ['fg-subtle', 'bg'], ['accent', 'bg'], ['danger', 'bg'],
+    ['on-accent', 'accent'], ['fg', 'surface'], ['fg-subtle', 'surface'], ['fg-subtle', 'bg-deep'],
+  ];
+  it.each(text)('text %s on %s ≥ 4.5:1', (f, b) => expect(r(f, b)).toBeGreaterThanOrEqual(4.5));
+  const graphics: [string, string][] = [
+    ['vessel-empty', 'bg'], ['vessel-edge', 'bg'], ['vessel-water', 'bg'], ['vessel-mist', 'bg'], ['focus', 'bg'],
+  ];
+  it.each(graphics)('state graphic %s on %s ≥ 3:1', (f, b) => expect(r(f, b)).toBeGreaterThanOrEqual(3));
+});

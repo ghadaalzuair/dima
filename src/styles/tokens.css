@@ -1,76 +1,97 @@
+/* ديمة — design tokens.
+   Concept: «الإناء والمطر» — one night canvas; the square is a vessel that fills, drop by drop.
+   One canvas everywhere is deliberate: an installed iOS web app has a single status-bar style
+   (black-translucent → white clock), so every screen's top edge must be dark. No seams, no strip.
+
+   Layer 1 = primitives (never used directly by components). Layer 2 = semantic roles.
+   Contrast (WCAG 2.2): text ≥ 4.5:1, state graphics ≥ 3:1 — checked in tests/contrast.test.ts. */
+
 :root {
-  --blue-50: #F3F4FA;
-  --blue-100: #E5E8F5;
-  --blue-200: #CBD1EC;
-  --blue-300: #A3AEDC;
-  --blue-400: #7584C6;
-  --blue-500: #5164B6;
-  --blue-600: #3A4DA6;
-  --blue-700: #2F3F8A;
-  --blue-800: #27316A;
-  --blue-900: #1D2652;
-  --blue-950: #141A3A;
-  --neutral-paper: #F8F8FA;
-  --neutral-white: #FFFFFF;
-  --neutral-100: #EDEFF3;
-  --neutral-200: #DDE0E8;
-  --neutral-300: #C3C7D3;
-  --neutral-500: #626880;
-  --neutral-700: #3B4054;
-  --neutral-ink: #121526;
-  --background: var(--neutral-paper);
-  --surface-cell: var(--neutral-white);
-  --text-primary: var(--neutral-ink);
-  --text-secondary: var(--neutral-700);
-  --text-tertiary: var(--neutral-500);
-  --divider: var(--neutral-200);
-  --accent: var(--blue-600);
-  --accent-onAccent: var(--blue-50);
-  --progress-full: var(--blue-600);
-  --progress-fill: var(--blue-600);
-  --progress-track-started: var(--blue-300);
-  --progress-track-empty: var(--neutral-300);
-  --calendar-partialFill: var(--blue-200);
-  --calendar-today-outline: var(--neutral-ink);
-  --calendar-selected-outline: var(--blue-600);
-  --calendar-future-text: var(--neutral-500);
-  --calendar-future-outline: var(--neutral-200);
-  --counting-background: var(--blue-900);
-  --counting-text: var(--blue-50);
-  --counting-textSecondary: var(--blue-300);
-  --counting-cell-empty: var(--blue-800);
-  --counting-cell-filled: var(--blue-100);
-  --counting-cell-next-outline: var(--blue-400);
-  --counting-divider: #2C3878;
-  --counting-saveButton-bg: var(--blue-100);
-  --counting-saveButton-text: var(--blue-900);
-  --tab-active: var(--blue-600);
-  --tab-inactive: var(--neutral-500);
-  --font-ui: 'Tajawal', 'Dima Salawat', sans-serif;
-  --font-recitation: 'Noto Naskh Arabic', 'Tajawal', serif;
-  --type-title: 500 30px/42px var(--font-ui);
-  --type-name: 500 18px/28px var(--font-ui);
-  --type-body: 400 18px/28px var(--font-ui);
-  --type-secondary: 400 16px/24px var(--font-ui);
-  --type-section: 500 16px/24px var(--font-ui);
-  --type-count: 500 19px/28px var(--font-ui);
-  --type-countOf: 400 16px/28px var(--font-ui);
-  --type-counter: 500 76px/56px var(--font-ui);
-  --type-navAction: 500 18px/24px var(--font-ui);
-  --type-calendarDay: 500 16px/18px var(--font-ui);
-  --type-detailItem: 400 17px/24px var(--font-ui);
-  --type-weekday: 500 14px/20px var(--font-ui);
-  --type-tab: 500 13px/18px var(--font-ui);
-  --type-recitation: 500 30px/56px var(--font-recitation);
-  --type-hadith: 500 22px/40px var(--font-recitation);
-  --type-attribution: 500 14px/20px var(--font-ui);
-  --space-4: 4px;
-  --space-8: 8px;
-  --space-12: 12px;
-  --space-16: 16px;
-  --space-20: 20px;
-  --space-24: 24px;
-  --space-32: 32px;
-  --space-40: 40px;
-  --space-56: 56px;
+  /* ---- primitives: night ink ---- */
+  --ink-1000: #0A0E1F;
+  --ink-950: #0E1328;
+  --ink-900: #161C38;
+  --ink-850: #1D2546;
+  --ink-800: #2A3358;
+  --ink-700: #3A4677;
+  --ink-600: #5C6A9C;
+  --ink-500: #7B88B8;
+  --ink-400: #8E98BA;
+  --ink-200: #B9C1DB;
+  --ink-50: #EEF0F7;
+  /* ---- primitives: rain ---- */
+  --rain-500: #A9BDF2;
+  --rain-300: #C9D6FA;
+  --rain-100: #E4EAFD;
+  /* ---- primitives: ember (destructive only) ---- */
+  --ember-300: #F4AFA8;
+
+  /* ---- semantic: surfaces ---- */
+  --bg: var(--ink-950);
+  --bg-deep: var(--ink-1000);
+  --surface: var(--ink-900);
+  --surface-raised: var(--ink-850);
+  --hairline: var(--ink-800);
+  --hairline-strong: var(--ink-700);
+  --scrim: rgb(5 8 20 / 0.62);
+
+  /* ---- semantic: text ---- */
+  --fg: var(--ink-50);
+  --fg-muted: var(--ink-200);
+  --fg-subtle: var(--ink-400);
+
+  /* ---- semantic: interactive ---- */
+  --accent: var(--rain-500);
+  --accent-strong: var(--rain-300);
+  --on-accent: var(--ink-950);
+  --danger: var(--ember-300);
+  --focus: var(--rain-300);
+  --pressed: rgb(169 189 242 / 0.10);
+
+  /* ---- semantic: the vessel (progress) ---- */
+  --vessel-empty: var(--ink-600);   /* 3.5:1 on bg */
+  --vessel-edge: var(--ink-500);    /* started: 5.3:1 */
+  --vessel-water: var(--rain-500);  /* water / complete: 9.9:1 */
+  --vessel-mist: var(--ink-600);    /* a started day in the record */
+  --vessel-next: var(--rain-300);
+
+  /* ---- type ---- */
+  --font-ui: 'Dima Salawat', 'Plex Arabic', system-ui, sans-serif;
+  --font-text: 'Amiri', 'Noto Naskh Arabic', 'Geeza Pro', serif;
+
+  --t-display: 500 1.75rem/2.5rem var(--font-ui);      /* screen titles: the date, the month */
+  --t-heading: 500 1.25rem/1.875rem var(--font-ui);
+  --t-name: 500 1.125rem/1.75rem var(--font-ui);       /* a wird's name */
+  --t-body: 400 1.0625rem/1.75rem var(--font-ui);
+  --t-secondary: 400 0.9375rem/1.5rem var(--font-ui);
+  --t-label: 500 0.9375rem/1.375rem var(--font-ui);
+  --t-caption: 500 0.8125rem/1.125rem var(--font-ui);
+  --t-action: 500 1.0625rem/1.5rem var(--font-ui);
+  --t-counter: 500 4.25rem/1 var(--font-ui);
+  --t-counter-sm: 500 3.5rem/1 var(--font-ui);
+  /* Vowelled text needs ≥ 1.9 line-height so marks never collide between lines. */
+  --t-dhikr-l: 400 2.125rem/4.125rem var(--font-text);  /* ≤ 60 characters */
+  --t-dhikr-m: 400 1.75rem/3.375rem var(--font-text);   /* ≤ 160 */
+  --t-dhikr-s: 400 1.4375rem/2.75rem var(--font-text);  /* longer: smaller, never cut */
+  --t-hadith: 400 1.625rem/3.25rem var(--font-text);
+  --t-field-text: 400 1.375rem/2.625rem var(--font-text);
+
+  /* ---- space (4-pt scale) ---- */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px; --s-5: 20px;
+  --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-14: 56px;
+  --gutter: 20px;
+  --tap: 44px;          /* minimum touch target */
+
+  /* ---- shape & motion ---- */
+  --radius: 0;          /* the square is the brand: no rounded corners anywhere */
+  --stroke: 1.5px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --ease-drop: cubic-bezier(.5, 0, .75, 0);
+  --d-fast: 140ms;
+  --d-base: 240ms;
+  --d-slow: 420ms;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
 }

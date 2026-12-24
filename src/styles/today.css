@@ -1,0 +1,46 @@
+/* اليوم */
+.screen-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.t-head { position: relative; padding: var(--s-4) var(--gutter) 0; padding-inline-end: calc(var(--gutter) + var(--tap)); display: flex; flex-direction: column; }
+.t-opts { position: absolute; top: var(--s-2); inset-inline-end: var(--s-2); }
+.t-kicker { font: var(--t-secondary); color: var(--fg-subtle); }
+.t-head h1 { font: var(--t-display); font-size: 2rem; line-height: 2.75rem; margin-top: 2px; }
+.t-status { margin-top: var(--s-1); font: var(--t-body); color: var(--accent); }
+
+.t-list { margin-top: var(--s-6); }
+.t-done { margin-top: var(--s-8); }
+.t-sec { padding: 0 var(--gutter) var(--s-1); font: var(--t-label); color: var(--fg-subtle); }
+
+.t-row {
+  width: 100%; min-height: 72px;
+  display: flex; align-items: center; gap: var(--s-4);
+  padding: var(--s-3) var(--gutter);
+  position: relative;
+  transition: background-color var(--d-fast) var(--ease);
+}
+.t-row::after { content: ''; position: absolute; inset: auto var(--gutter) 0 var(--gutter); height: 1px; background: var(--hairline); }
+.t-row:last-child::after { display: none; }
+.t-row:active { background: var(--pressed); }
+.t-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.t-nm {
+  font: var(--t-name); color: var(--fg);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word;
+}
+.t-mt { font: var(--t-secondary); color: var(--fg-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-ct { flex: none; font: var(--t-name); font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; text-align: left; }
+.t-ct.zero { color: var(--fg-subtle); }
+.t-of { font: var(--t-secondary); color: var(--fg-subtle); }
+.t-row.done { min-height: 60px; }
+.t-row.done .t-nm { color: var(--fg-muted); }
+
+.t-actions { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); padding: var(--s-6) var(--gutter) 0; }
+
+.t-empty {
+  margin: var(--s-14) var(--gutter) 0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3);
+}
+.t-empty-mark { color: var(--accent); margin-bottom: var(--s-2); }
+.t-empty h2 { font: var(--t-heading); }
+.t-empty p { font: var(--t-body); color: var(--fg-muted); max-width: 32ch; }
+.t-empty p + p { margin-top: calc(-1 * var(--s-2)); color: var(--fg-subtle); }
+.t-empty .btn { margin-top: var(--s-4); }

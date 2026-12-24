@@ -8,7 +8,14 @@ import type { DayRecord, Wird } from './model';
 export const DB_NAME = 'dima';
 export const DB_VERSION = 1;
 
-type MetaKey = 'firstUse' | 'schema';
+type MetaKey = 'firstUse' | 'schema' | 'prefs';
+
+/** Small user preferences, kept in the existing `meta` store (no schema change). */
+export interface Prefs {
+  dayStartHour: 0 | 3;
+  haptics: boolean;
+}
+export const DEFAULT_PREFS: Prefs = { dayStartHour: 0, haptics: true };
 
 function migrate(db: IDBDatabase, oldVersion: number): void {
   if (oldVersion < 1) {
@@ -63,36 +70,48 @@ export interface Snapshot {
   wirds: Wird[];
   days: DayRecord[];
   firstUse?: string;
+  prefs?: Partial<Prefs>;
 }
 
 export async function loadAll(): Promise<Snapshot> {
   const db = await openDb();
   const tx = db.transaction(['wirds', 'days', 'meta'], 'readonly');
-  const [wirds, days, firstUse] = await Promise.all([
+  const meta = <T>(key: MetaKey) =>
+    new Promise<T | undefined>((resolve, reject) => {
+      const r = tx.objectStore('meta').get(key);
+      r.onsuccess = () => resolve(r.result as T | undefined);
+      r.onerror = () => reject(r.error);
+    });
+  const [wirds, days, firstUse, prefs] = await Promise.all([
     all<Wird>(tx.objectStore('wirds')),
     all<DayRecord>(tx.objectStore('days')),
-    new Promise<string | undefined>((resolve, reject) => {
-      const r = tx.objectStore('meta').get('firstUse' satisfies MetaKey);
-      r.onsuccess = () => resolve(r.result as string | undefined);
-      r.onerror = () => reject(r.error);
-    }),
+    meta<string>('firstUse'),
+    meta<Partial<Prefs>>('prefs'),
   ]);
-  return { wirds, days, firstUse };
+  return { wirds, days, firstUse, prefs };
 }
 
 export interface WriteSet {
   wirds?: Wird[];
   days?: DayRecord[];
   firstUse?: string;
+  prefs?: Prefs;
+  /** Restore from a backup: clear wirds and days first, in the same transaction. */
+  replace?: boolean;
 }
 
 /** One atomic transaction: wird changes and the day records they affect are saved together. */
 export async function write(set: WriteSet): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(['wirds', 'days', 'meta'], 'readwrite');
+  if (set.replace) {
+    tx.objectStore('wirds').clear();
+    tx.objectStore('days').clear();
+  }
   for (const w of set.wirds ?? []) tx.objectStore('wirds').put(w);
   for (const d of set.days ?? []) tx.objectStore('days').put(d);
   if (set.firstUse) tx.objectStore('meta').put(set.firstUse, 'firstUse' satisfies MetaKey);
+  if (set.prefs) tx.objectStore('meta').put(set.prefs, 'prefs' satisfies MetaKey);
   await done(tx);
 }
 

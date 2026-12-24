@@ -1,32 +1,38 @@
+// السجل — the month in Hijri, then the last thirty days per wird (the former «تأمّل» screen, merged:
+// both answered the same question — "am I steady?"). A day is one of three plain states:
+// complete (full vessel), started (a band of water), or nothing — never a score of misses.
+
 import { useMemo, useRef, useState } from 'react';
-import { ar, completeDaysPhrase, kOfNWords, unitAfterTarget } from '../lib/arabic';
+import { ar, kOfNWords, unitAfterTarget } from '../lib/arabic';
 import {
-  diffDays, hijri, hijriMonthOf, HIJRI_MONTHS, nextHijriMonth, prevHijriMonth, satColumn,
+  diffDays, fromKey, GREGORIAN_MONTHS, hijri, hijriMonthOf, HIJRI_MONTHS, nextHijriMonth, prevHijriMonth, satColumn,
   WEEK_HEADS, weekdayName, type DayKey, type HijriMonth,
 } from '../lib/dates';
-import { isDone, summarize, type DaySummary } from '../lib/model';
+import { isDone, reflection, shownCount, summarize, type DaySummary } from '../lib/model';
 import { useAppState } from '../lib/useStore';
 import { ChevronBack, ChevronForward } from '../components/Icons';
-import { ProgressSquare } from '../components/ProgressSquare';
+import { Vessel } from '../components/Vessel';
 
-function cellClass(s: DaySummary, isToday: boolean, isSel: boolean): string {
-  let c = 'cell';
-  if (s.status === 'future') c += ' future';
-  if (s.status === 'complete') c += ' complete';
-  if (isToday) c += ' today';
-  else if (isSel) c += ' sel';
-  return c;
+function stateOf(s: DaySummary): 'complete' | 'started' | 'none' | 'future' {
+  if (s.status === 'future') return 'future';
+  if (s.status === 'complete') return 'complete';
+  if (s.status === 'partial') return 'started';
+  return 'none';
 }
 
-/** Bottom fill for a partial day: k/n of the height (a thin sliver when counting started but nothing is complete). */
-export function partialFill(s: DaySummary): string | null {
-  if (s.status !== 'partial') return null;
-  if (s.k === 0) return '4px';
-  return `${Math.round((s.k / s.n) * 100)}%`;
+const STATE_WORD = { complete: 'تامّ', started: 'بدأت فيه', none: 'لا سجل', future: '' } as const;
+
+function gregRange(month: HijriMonth): string {
+  const a = fromKey(month.days[0]);
+  const b = fromKey(month.days[month.days.length - 1]);
+  const ma = GREGORIAN_MONTHS[a.getMonth()];
+  const mb = GREGORIAN_MONTHS[b.getMonth()];
+  if (a.getFullYear() !== b.getFullYear()) return `${ma} ${ar(a.getFullYear())} – ${mb} ${ar(b.getFullYear())}`;
+  return ma === mb ? `${ma} ${ar(b.getFullYear())}` : `${ma} – ${mb} ${ar(b.getFullYear())}`;
 }
 
 export function Record() {
-  const { today, days, firstUse } = useAppState();
+  const { today, days, wirds, firstUse } = useAppState();
   const [month, setMonth] = useState<HijriMonth>(() => hijriMonthOf(today));
   const [selected, setSelected] = useState<DayKey>(today);
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -37,13 +43,13 @@ export function Record() {
   const earliest = firstUse ?? today;
   const canPrev = diffDays(first, earliest) > 0;
 
-  const summaries = useMemo(
-    () => month.days.map((d) => summarize(d, days.get(d), today)),
-    [month, days, today],
-  );
+  const summaries = useMemo(() => month.days.map((d) => summarize(d, days.get(d), today)), [month, days, today]);
   const since = diffDays(first, earliest) >= 0 ? first : earliest;
   const elapsed = summaries.filter((s) => s.status !== 'future' && diffDays(s.date, since) >= 0);
-  const completeCount = elapsed.filter((s) => s.status === 'complete').length;
+  const tally = { complete: 0, started: 0, none: 0 };
+  for (const s of elapsed) tally[stateOf(s) as 'complete' | 'started' | 'none']++;
+
+  const stats = useMemo(() => reflection(days, wirds, today, firstUse), [days, wirds, today, firstUse]);
 
   function go(dir: -1 | 1) {
     if (dir === -1 && !canPrev) return;
@@ -55,36 +61,31 @@ export function Record() {
   }
 
   const sel = summarize(selected, days.get(selected), today);
-  const selRecord = days.get(selected);
-  const selEntries = selRecord?.entries ?? [];
-  const h = hijri(selected);
+  const selEntries = days.get(selected)?.entries ?? [];
   const blanks = satColumn(first);
 
   return (
-    <div className="screen">
-      <div className="nav" style={{ justifyContent: 'flex-end', padding: '0 8px' }}>
-        <button className="icon-btn" aria-label="الشهر السابق" onClick={() => go(-1)} disabled={!canPrev}>
-          <ChevronBack />
-        </button>
-        <button className="icon-btn" aria-label="الشهر التالي" onClick={() => go(1)} disabled={!canNext}>
-          <ChevronForward />
-        </button>
-      </div>
-
+    <div className="screen record">
       <div className="scroll">
-        <div className="r-title">
-          <h1 style={{ lineHeight: '40px' }}>
-            {HIJRI_MONTHS[month.m - 1]} <span className="yr">{ar(month.y)}</span>
-          </h1>
-          {elapsed.length > 0 && (
-            <span className="sub">
-              {completeDaysPhrase(completeCount)} من {ar(elapsed.length)}
-            </span>
-          )}
+        <div className="r-head">
+          <div>
+            <h1>
+              {HIJRI_MONTHS[month.m - 1]} <span className="yr">{ar(month.y)}</span>
+            </h1>
+            <span className="sub">{gregRange(month)}</span>
+          </div>
+          <div className="r-arrows">
+            <button className="icon-btn" aria-label="الشهر السابق" onClick={() => go(-1)} disabled={!canPrev}>
+              <ChevronBack />
+            </button>
+            <button className="icon-btn" aria-label="الشهر التالي" onClick={() => go(1)} disabled={!canNext}>
+              <ChevronForward />
+            </button>
+          </div>
         </div>
 
         <div
-          className="r-grid-wrap"
+          className="r-cal-wrap"
           onPointerDown={(e) => (swipe.current = { x: e.clientX, y: e.clientY })}
           onPointerUp={(e) => {
             const s = swipe.current;
@@ -96,68 +97,96 @@ export function Record() {
           }}
         >
           <div className="cal heads" aria-hidden="true">
-            {WEEK_HEADS.map((w) => (
-              <span key={w}>{w}</span>
-            ))}
+            {WEEK_HEADS.map((w) => <span key={w}>{w}</span>)}
           </div>
-          <div className="cal" role="grid" aria-label={`${HIJRI_MONTHS[month.m - 1]} ${ar(month.y)}`}>
-            {Array.from({ length: blanks }, (_, i) => (
-              <span key={`b${i}`} className="cell blank" aria-hidden="true" />
-            ))}
+          <ul className="cal" aria-label={`${HIJRI_MONTHS[month.m - 1]} ${ar(month.y)}`}>
+            {Array.from({ length: blanks }, (_, i) => <li key={`b${i}`} className="day blank" aria-hidden="true" />)}
             {summaries.map((s) => {
+              const st = stateOf(s);
               const isToday = s.date === today;
-              const fill = partialFill(s);
               const hd = hijri(s.date).d;
-              const label =
-                `${weekdayName(s.date)} ${ar(hd)} ${HIJRI_MONTHS[month.m - 1]}` +
-                (s.status === 'future' ? '' : s.n > 0 ? `، ${kOfNWords(s.k, s.n)}` : '، لا يوجد سجل');
+              const label = `${weekdayName(s.date)} ${ar(hd)} ${HIJRI_MONTHS[month.m - 1]}${isToday ? '، اليوم' : ''}${
+                st === 'future' ? '' : s.n > 0 ? `، ${kOfNWords(s.k, s.n)}` : '، لا يوجد سجل'
+              }`;
+              let cls = `day ${st}`;
+              if (isToday) cls += ' today';
+              if (s.date === selected) cls += ' sel';
               return (
-                <button
-                  key={s.date}
-                  className={cellClass(s, isToday, s.date === selected)}
-                  disabled={s.status === 'future'}
-                  aria-label={label}
-                  aria-pressed={s.date === selected}
-                  onClick={() => setSelected(s.date)}
-                >
-                  {fill && <span className="pf" style={{ height: fill }} />}
-                  <span className="num">{ar(hd)}</span>
-                </button>
+                <li key={s.date}>
+                  <button
+                    className={cls}
+                    disabled={st === 'future'}
+                    aria-label={label}
+                    aria-pressed={s.date === selected}
+                    onClick={() => setSelected(s.date)}
+                  >
+                    {st === 'started' && <span className="mist" />}
+                    <span className="num">{ar(hd)}</span>
+                  </button>
+                </li>
               );
             })}
-          </div>
-        </div>
-
-        <div className="detail">
-          <div className="hd">
-            <span className="t">
-              {weekdayName(selected)} {ar(h.d)}
-              {selected === today ? ' — اليوم' : ''}
-            </span>
-            <span className="c">{sel.n > 0 ? kOfNWords(sel.k, sel.n) : ''}</span>
-          </div>
-          {selEntries.length === 0 ? (
-            <div className="none">لا يوجد سجل لهذا اليوم</div>
-          ) : (
-            <div className="list">
-              {selEntries.map((e) => {
-                const unit = unitAfterTarget(e.unit, e.target, e.customUnit);
-                return (
-                  <div key={e.wirdId} className={isDone(e) ? 'wd-item done' : 'wd-item'}>
-                    <ProgressSquare size={14} count={e.count} target={e.target} />
-                    <span>
-                      <span className="nmx">{e.name}</span>
-                      <span className="q">
-                        {ar(e.count)} من {ar(e.target)}
-                        {unit ? ' ' + unit : ''}
-                      </span>
-                    </span>
-                  </div>
-                );
-              })}
+          </ul>
+          {elapsed.length > 0 && (
+            <div className="legend">
+              <span><span className="day complete key" aria-hidden="true" />تامّ {ar(tally.complete)}</span>
+              <span><span className="day started key" aria-hidden="true"><span className="mist" /></span>بدأت فيه {ar(tally.started)}</span>
+              <span><span className="day none key" aria-hidden="true" />لا سجل {ar(tally.none)}</span>
             </div>
           )}
         </div>
+
+        <section className="r-detail" aria-live="polite">
+          <div className="hd">
+            <h2>
+              {weekdayName(selected)} {ar(hijri(selected).d)} {HIJRI_MONTHS[hijri(selected).m - 1]}
+              {selected === today ? '، اليوم' : ''}
+            </h2>
+            <span className="c">{sel.n > 0 ? STATE_WORD[stateOf(sel)] : ''}</span>
+          </div>
+          {selEntries.length === 0 ? (
+            <p className="none">لا يوجد سجل لهذا اليوم.</p>
+          ) : (
+            <ul className="list">
+              {selEntries.map((e) => {
+                const unit = unitAfterTarget(e.unit, e.target, e.customUnit);
+                const c = shownCount(e);
+                return (
+                  <li key={e.wirdId} className={isDone(e) ? 'item done' : 'item'}>
+                    <Vessel size={16} count={c} target={e.target} />
+                    <span className="nmx">{e.name}</span>
+                    <span className="q">{ar(c)} من {ar(e.target)}{unit ? ' ' + unit : ''}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {stats.perWird.length > 0 && stats.tracked > 0 && (
+          <section className="r-steady">
+            <h2>آخر ثلاثين يومًا</h2>
+            <p className="sub">
+              أيام تامّة: {ar(stats.complete)} من {ar(stats.tracked)}
+            </p>
+            <ul className="strip" aria-hidden="true">
+              {stats.window.map((s) => {
+                const before = diffDays(s.date, firstUse ?? today) < 0;
+                const st = before ? 'future' : stateOf(s);
+                return <li key={s.date} className={`day ${st}${s.date === today ? ' today' : ''}`}>{st === 'started' && <span className="mist" />}</li>;
+              })}
+            </ul>
+            <ul className="per">
+              {stats.perWird.map((w) => (
+                <li key={w.wirdId}>
+                  <span className="nmx">{w.name}</span>
+                  <span className="bar" aria-hidden="true"><span style={{ width: `${w.tracked ? (w.done / w.tracked) * 100 : 0}%` }} /></span>
+                  <span className="q">{ar(w.done)} من {ar(w.tracked)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );

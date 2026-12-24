@@ -36,3 +36,13 @@ describe('arabic formatting', () => {
     expect(hundredLabel(1)).toBe('المئة الثانية');
   });
 });
+
+import { remainingPhrase } from '../src/lib/arabic';
+describe('remainingPhrase', () => {
+  it('agrees in number', () => {
+    expect(remainingPhrase(1)).toBe('بقي وردٌ واحد');
+    expect(remainingPhrase(2)).toBe('بقي وردان');
+    expect(remainingPhrase(4)).toBe('بقيت ٤ أوراد');
+    expect(remainingPhrase(11)).toBe('بقي ١١ وردًا');
+  });
+});

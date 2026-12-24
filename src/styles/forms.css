@@ -1,0 +1,30 @@
+/* Wird form, edit list, options */
+.form { padding: 0 var(--gutter); }
+.field .opt { font: var(--t-caption); color: var(--fg-subtle); margin-inline-start: var(--s-1); }
+.input.num { font-variant-numeric: tabular-nums; }
+
+.danger-zone { margin: var(--s-10) var(--gutter) 0; padding-top: var(--s-4); box-shadow: inset 0 1px 0 var(--hairline); }
+.confirm-box { padding: var(--s-4); background: var(--surface); box-shadow: inset 0 0 0 1px var(--danger); }
+.confirm-box p { font: var(--t-secondary); color: var(--fg); }
+.confirm-box .acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); margin-top: var(--s-4); }
+
+.e-list { list-style: none; margin: var(--s-4) 0 0; padding: 0; }
+.e-row { display: flex; align-items: center; gap: 2px; padding: 0 var(--s-2) 0 var(--s-2); position: relative; }
+.e-row::after { content: ''; position: absolute; inset: auto var(--gutter) 0 var(--gutter); height: 1px; background: var(--hairline); }
+.e-row:last-child::after { display: none; }
+.e-open { flex: 1; min-width: 0; min-height: 64px; display: flex; flex-direction: column; justify-content: center; padding: var(--s-2) calc(var(--gutter) - var(--s-2)); }
+.e-open:active { background: var(--pressed); }
+.e-nm { font: var(--t-name); overflow-wrap: break-word; }
+.e-mt { font: var(--t-secondary); color: var(--fg-subtle); font-variant-numeric: tabular-nums; }
+
+.o-sec { margin: var(--s-8) var(--gutter) 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.o-sec h2 { font: var(--t-name); }
+.o-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.o-hint { font: var(--t-secondary); color: var(--fg-subtle); }
+.o-acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.o-msg { min-height: 1.5rem; font: var(--t-secondary); color: var(--accent); }
+.o-about { margin: var(--s-14) var(--gutter) 0; padding-top: var(--s-8); box-shadow: inset 0 1px 0 var(--hairline); display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--s-2); }
+.o-wm { width: 84px; height: 49px; color: var(--fg-muted); }
+.o-hadith { margin-top: var(--s-3); font: var(--t-hadith); color: var(--fg); }
+.o-src { font: var(--t-caption); color: var(--fg-subtle); }
+.o-about .o-hint { margin-top: var(--s-3); max-width: 32ch; }

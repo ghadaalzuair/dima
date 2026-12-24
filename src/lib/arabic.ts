@@ -116,3 +116,13 @@ const ORDINAL_HUNDREDS = ['الأولى', 'الثانية', 'الثالثة', '�
 export function hundredLabel(index: number): string {
   return index < ORDINAL_HUNDREDS.length ? `المئة ${ORDINAL_HUNDREDS[index]}` : `المئة ${ar(index + 1)}`;
 }
+
+/** Today's quiet status line: «بقي ورد واحد», «بقي وردان», «بقيت ٤ أوراد», «بقي ١١ وردًا». */
+export function remainingPhrase(n: number): string {
+  const r = n % 100;
+  if (n === 1) return 'بقي وردٌ واحد';
+  if (n === 2) return 'بقي وردان';
+  if ((n >= 3 && n <= 10) || (n > 100 && r >= 3 && r <= 10)) return `بقيت ${ar(n)} أوراد`;
+  if (r >= 11) return `بقي ${ar(n)} وردًا`;
+  return `بقي ${ar(n)} ورد`;
+}

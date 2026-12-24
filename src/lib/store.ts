@@ -1,10 +1,11 @@
 // Application state: an in-memory mirror of IndexedDB. State changes synchronously
 // (the UI never waits), and every change is written in order, one transaction per change.
 
-import { dayKey, type DayKey } from './dates';
+import { currentDayKey, setDayStartHour, type DayKey } from './dates';
+import type { BackupFile } from './backup';
 import * as db from './db';
 import {
-  activeWirds, applyEdit, ensureDay, removeEntry, setCount as setEntryCount,
+  activeWirds, applyEdit, ensureDay, removeEntry, setCount as setEntryCount, shownCount,
   type DayEntry, type DayRecord, type Wird,
 } from './model';
 import type { ValidDraft } from './validate';
@@ -16,6 +17,9 @@ export interface State {
   days: Map<DayKey, DayRecord>;
   firstUse?: DayKey;
   saveError: boolean;
+  /** Local storage could not be opened at all (private mode, blocked, unsupported). */
+  loadError: boolean;
+  prefs: db.Prefs;
 }
 
 type Listener = () => void;
@@ -35,7 +39,10 @@ export class Store {
   private queue: Promise<void> = Promise.resolve();
 
   constructor(private clock: () => Date = () => new Date()) {
-    this.state = { ready: false, today: dayKey(clock()), wirds: [], days: new Map(), saveError: false };
+    this.state = {
+      ready: false, today: currentDayKey(clock()), wirds: [], days: new Map(),
+      saveError: false, loadError: false, prefs: { ...db.DEFAULT_PREFS },
+    };
   }
 
   get = (): State => this.state;
@@ -66,11 +73,43 @@ export class Store {
   }
 
   async init(): Promise<void> {
-    const snap = await db.loadAll();
+    let snap: db.Snapshot;
+    try {
+      snap = await db.loadAll();
+    } catch (err) {
+      this.set({ loadError: true });
+      throw err;
+    }
     const days = new Map(snap.days.map((d) => [d.date, d] as const));
-    this.state = { ...this.state, wirds: snap.wirds, days, firstUse: snap.firstUse, ready: true };
+    const prefs: db.Prefs = { ...db.DEFAULT_PREFS, ...snap.prefs };
+    setDayStartHour(prefs.dayStartHour);
+    this.state = { ...this.state, wirds: snap.wirds, days, firstUse: snap.firstUse, prefs, ready: true };
     this.rollover(true);
     this.listeners.forEach((l) => l());
+  }
+
+  /** Try the last failed write again (from the save-error notice). */
+  retrySave(): void {
+    const { wirds, days, firstUse, prefs } = this.state;
+    this.set({ saveError: false });
+    void this.persist({ wirds, days: [...days.values()], firstUse, prefs });
+  }
+
+  setPrefs(patch: Partial<db.Prefs>): void {
+    const prefs = { ...this.state.prefs, ...patch };
+    setDayStartHour(prefs.dayStartHour);
+    this.set({ prefs });
+    void this.persist({ prefs });
+    this.rollover();
+  }
+
+  /** Replace everything with a backup's contents (one atomic write). */
+  restore(b: BackupFile): Promise<void> {
+    const days = new Map(b.days.map((d) => [d.date, d] as const));
+    this.set({ wirds: b.wirds, days, firstUse: b.firstUse });
+    const done = this.persist({ replace: true, wirds: b.wirds, days: b.days, firstUse: b.firstUse });
+    this.rollover(true);
+    return done;
   }
 
   /**
@@ -79,7 +118,7 @@ export class Store {
    * Days the app was not opened get no record at all (never artificial ones).
    */
   rollover(force = false): void {
-    const today = dayKey(this.clock());
+    const today = currentDayKey(this.clock());
     if (!force && today === this.state.today && this.state.days.has(today)) return;
     if (activeWirds(this.state.wirds).length === 0) {
       if (today !== this.state.today) this.set({ today });
@@ -194,6 +233,20 @@ export class Store {
     }
     this.set(patch);
     void this.persist(set);
+  }
+
+  /**
+   * Add `delta` to today's count, read from the store at call time (never from a rendered value,
+   * which may be stale after a rollover or a fast double tap). Returns the new shown count.
+   */
+  increment(wirdId: string, delta: 1 | -1): number {
+    this.rollover();
+    const e = this.entry(wirdId);
+    if (!e) return 0;
+    const cur = shownCount(e);
+    if (delta > 0 && cur >= e.target) return cur;
+    if (delta < 0 && cur <= 0) return 0;
+    return this.setCount(wirdId, cur + delta);
   }
 
   /** Set today's count for a wird (clamped to 0…target). Returns the stored count. */

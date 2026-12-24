@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEdit, ensureDay, reflection, removeEntry, setCount, summarize, type DayRecord, type Wird } from '../src/lib/model';
+import { applyEdit, ensureDay, isDone, reflection, removeEntry, setCount, shownCount, summarize, type DayRecord, type Wird } from '../src/lib/model';
 import { validateDraft } from '../src/lib/validate';
 
 const w = (id: string, order: number, target = 100, extra: Partial<Wird> = {}): Wird => ({
@@ -24,10 +24,14 @@ describe('day records', () => {
     expect(setCount(rec, 'a', 99).entries[0].count).toBe(10);
     expect(setCount(rec, 'a', -5).entries[0].count).toBe(0);
   });
-  it('an edit updates the snapshot and keeps (clamped) progress', () => {
+  it('an edit updates the snapshot and never loses progress when a target is lowered then raised', () => {
     let rec = setCount(ensureDay(undefined, [w('a', 1, 100)], 'd')!, 'a', 70);
     rec = applyEdit(rec, w('a', 1, 50, { name: 'جديد' }));
-    expect(rec.entries[0]).toMatchObject({ name: 'جديد', target: 50, count: 50 });
+    expect(rec.entries[0]).toMatchObject({ name: 'جديد', target: 50 });
+    expect(shownCount(rec.entries[0])).toBe(50);
+    expect(isDone(rec.entries[0])).toBe(true);
+    rec = applyEdit(rec, w('a', 1, 100));
+    expect(rec.entries[0].count).toBe(70);
     expect(removeEntry(rec, 'a').entries).toHaveLength(0);
   });
 });

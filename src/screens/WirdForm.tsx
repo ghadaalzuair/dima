@@ -1,11 +1,12 @@
-// Add / edit wird — not in the approved handoff (open-items.md #2). Entry points (＋ and «تعديل»)
-// are approved; this screen uses only approved tokens and component styles. Pending approval.
+// Add / edit a wird. Only a name and a daily number are required; everything else is optional
+// and has no length limit. The dhikr field is set in the recitation face, so it previews as it will read.
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ar, UNITS, type Unit } from '../lib/arabic';
 import type { DraftErrors, WirdDraft } from '../lib/model';
 import { validateDraft } from '../lib/validate';
 import { useAppState, useStoreApi } from '../lib/useStore';
+import { ChevronBack } from '../components/Icons';
 
 interface Props {
   wirdId?: string;
@@ -18,6 +19,8 @@ function grow(el: HTMLTextAreaElement | null) {
   el.style.height = 'auto';
   el.style.height = `${el.scrollHeight}px`;
 }
+
+const CONFIRM_ARM_MS = 350;
 
 export function WirdForm({ wirdId, onClose }: Props) {
   const store = useStoreApi();
@@ -32,16 +35,24 @@ export function WirdForm({ wirdId, onClose }: Props) {
     text: existing?.text ?? '',
   }));
   const [errors, setErrors] = useState<DraftErrors>({});
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const closing = useRef(false);
+
+  const close = () => {
+    if (closing.current) return; // never pop the screen twice
+    closing.current = true;
+    onClose();
+  };
 
   useEffect(() => {
     if (!wirdId) nameRef.current?.focus();
   }, [wirdId]);
 
+  // Opened for a wird that no longer exists (deleted elsewhere): leave.
   useEffect(() => {
-    if (wirdId && !existing) onClose();
-  }, [wirdId, existing, onClose]);
+    if (wirdId && !existing) close();
+  });
 
   const set = <K extends keyof WirdDraft>(k: K, v: WirdDraft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
@@ -59,28 +70,30 @@ export function WirdForm({ wirdId, onClose }: Props) {
     }
     if (existing) store.updateWird(existing.id, res.value);
     else store.addWird(res.value);
-    onClose();
+    close();
   }
 
   function remove() {
-    if (!existing) return;
+    if (!existing || confirmDelete === null || performance.now() - confirmDelete < CONFIRM_ARM_MS) return;
+    closing.current = true;
     store.deleteWird(existing.id);
     onClose();
   }
 
   return (
-    <div className="layer push" style={{ background: 'var(--background)' }}>
+    <div className="layer rise">
       <form className="screen" onSubmit={submit} noValidate>
         <div className="nav">
-          <button type="button" className="nav-action" style={{ paddingRight: 8 }} onClick={onClose}>
+          <button type="button" className="nav-back" onClick={close}>
+            <ChevronBack />
             إلغاء
           </button>
-          <button type="submit" className="primary" disabled={!canSave}>
+          <button type="submit" className="btn btn-primary btn-sm" disabled={!canSave}>
             حفظ
           </button>
         </div>
         <div className="scroll">
-          <div className="title-block">
+          <div className="page-head">
             <h1>{existing ? 'تعديل الورد' : 'ورد جديد'}</h1>
           </div>
           <div className="form">
@@ -88,9 +101,10 @@ export function WirdForm({ wirdId, onClose }: Props) {
               <label htmlFor="f-name">الاسم</label>
               <input
                 id="f-name"
+                className="input"
                 ref={nameRef}
                 value={draft.name}
-                placeholder="الاستغفار"
+                placeholder="مثل: الاستغفار"
                 autoComplete="off"
                 enterKeyHint="next"
                 onChange={(e) => set('name', e.target.value)}
@@ -102,10 +116,10 @@ export function WirdForm({ wirdId, onClose }: Props) {
               <label htmlFor="f-target">العدد اليومي</label>
               <input
                 id="f-target"
-                className="num"
+                className="input num"
                 inputMode="numeric"
                 autoComplete="off"
-                placeholder={ar(100)}
+                placeholder="مثل: ١٠٠"
                 value={draft.target}
                 onChange={(e) => set('target', ar(e.target.value.replace(/[^\d٠-٩۰-۹]/g, '').slice(0, 6)))}
               />
@@ -114,7 +128,7 @@ export function WirdForm({ wirdId, onClose }: Props) {
 
             <div className="field">
               <span className="lbl" id="f-unit">الوحدة</span>
-              <div className="units" role="radiogroup" aria-labelledby="f-unit">
+              <div className="seg" role="radiogroup" aria-labelledby="f-unit" style={{ ['--n' as string]: 3 }}>
                 {UNITS.map((u) => (
                   <button
                     key={u.id}
@@ -134,8 +148,9 @@ export function WirdForm({ wirdId, onClose }: Props) {
                 <label htmlFor="f-cu">اسم الوحدة</label>
                 <input
                   id="f-cu"
+                  className="input"
                   value={draft.customUnit}
-                  placeholder="ركعة"
+                  placeholder="مثل: ركعة"
                   autoComplete="off"
                   onChange={(e) => set('customUnit', e.target.value)}
                 />
@@ -144,26 +159,28 @@ export function WirdForm({ wirdId, onClose }: Props) {
             )}
 
             <div className="field">
-              <label htmlFor="f-meta">الوقت</label>
+              <label htmlFor="f-meta">الوقت <span className="opt">اختياري</span></label>
               <input
                 id="f-meta"
+                className="input"
                 value={draft.meta}
-                placeholder="اختياري"
+                placeholder="مثل: بعد العصر"
                 autoComplete="off"
                 onChange={(e) => set('meta', e.target.value)}
               />
             </div>
 
             <div className="field">
-              <label htmlFor="f-text">نص الذكر</label>
+              <label htmlFor="f-text">نص الذكر <span className="opt">اختياري</span></label>
               <textarea
                 id="f-text"
+                className="input text"
                 lang="ar"
                 rows={2}
                 value={draft.text}
                 ref={(el) => grow(el)}
                 onInput={(e) => grow(e.currentTarget)}
-                placeholder="اختياري"
+                placeholder="يظهر أثناء العدّ بخطٍّ واضح"
                 onChange={(e) => set('text', e.target.value)}
               />
             </div>
@@ -171,22 +188,22 @@ export function WirdForm({ wirdId, onClose }: Props) {
 
           {existing && (
             <div className="danger-zone">
-              {!confirmDelete ? (
-                <button type="button" className="text-btn" onClick={() => setConfirmDelete(true)}>
+              {confirmDelete === null ? (
+                <button type="button" className="text-btn danger" onClick={() => setConfirmDelete(performance.now())}>
                   حذف الورد
                 </button>
               ) : (
-                <>
-                  <div className="note">يحذف من اليوم وما بعده، ويبقى في السجل.</div>
+                <div className="confirm-box" role="alertdialog" aria-label="تأكيد الحذف">
+                  <p>يُحذف من اليوم وما بعده، ويبقى ما سبق في السجل كما هو.</p>
                   <div className="acts">
-                    <button type="button" className="text-btn" onClick={remove}>
+                    <button type="button" className="btn btn-quiet" onClick={() => setConfirmDelete(null)}>
+                      إبقاء
+                    </button>
+                    <button type="button" className="btn btn-danger" onClick={remove}>
                       تأكيد الحذف
                     </button>
-                    <button type="button" className="text-btn muted" onClick={() => setConfirmDelete(false)}>
-                      إلغاء
-                    </button>
                   </div>
-                </>
+                </div>
               )}
             </div>
           )}

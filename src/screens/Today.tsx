@@ -1,113 +1,104 @@
-import { ar, unitAfterTarget } from '../lib/arabic';
+import { ar, remainingPhrase, unitAfterTarget } from '../lib/arabic';
 import { gregorianLong, hijriDayMonth, weekdayName } from '../lib/dates';
-import { isDone, type DayEntry } from '../lib/model';
+import { isDone, shownCount, type DayEntry } from '../lib/model';
 import { useAppState } from '../lib/useStore';
-import { PlusIcon, Wordmark } from '../components/Icons';
-import { ProgressSquare } from '../components/ProgressSquare';
+import { Mark, OptionsIcon, PlusIcon } from '../components/Icons';
+import { Vessel } from '../components/Vessel';
 
 interface Props {
   onCount: (wirdId: string) => void;
   onAdd: () => void;
   onEdit: () => void;
+  onOptions: () => void;
 }
 
-function countOf(e: DayEntry): string {
+function ofText(e: DayEntry): string {
   const unit = unitAfterTarget(e.unit, e.target, e.customUnit);
   return `من ${ar(e.target)}${unit ? ' ' + unit : ''}`;
 }
 
-export function Today({ onCount, onAdd, onEdit }: Props) {
+export function Today({ onCount, onAdd, onEdit, onOptions }: Props) {
   const { today, days, ready } = useAppState();
   const entries = days.get(today)?.entries ?? [];
   const remaining = entries.filter((e) => !isDone(e));
   const done = entries.filter(isDone);
+  const status =
+    entries.length === 0 ? '' : remaining.length === 0 ? 'أتممت أورادك اليوم' : remainingPhrase(remaining.length);
 
   return (
-    <div className="screen">
-      <div className="nav">
-        <Wordmark className="wm" />
-        <button className="icon-btn" aria-label="ورد جديد" onClick={onAdd}>
-          <PlusIcon />
-        </button>
-      </div>
-
+    <div className="screen today">
       <div className="scroll">
-        <div className="date-block">
-          <div className="col">
-            <span className="wd">{weekdayName(today)}</span>
-            <h1>{hijriDayMonth(today)}</h1>
-            <span className="greg">{gregorianLong(today)}</span>
-          </div>
-          {entries.length > 0 && (
-            <div className="prog" role="img" aria-label={`تم ${ar(done.length)} من ${ar(entries.length)}`}>
-              <div className="squares" aria-hidden="true">
-                {entries.map((e) => (
-                  <ProgressSquare key={e.wirdId} size={12} count={e.count} target={e.target} />
-                ))}
-              </div>
-              <span className="kn" aria-hidden="true">
-                {ar(done.length)} من {ar(entries.length)}
-              </span>
-            </div>
-          )}
-        </div>
+        <header className="t-head">
+          <button className="icon-btn t-opts" aria-label="الخيارات" onClick={onOptions}>
+            <OptionsIcon />
+          </button>
+          <span className="t-kicker">
+            {weekdayName(today)}، {gregorianLong(today)}
+          </span>
+          <h1>{hijriDayMonth(today)}</h1>
+          {status && <p className="t-status">{status}</p>}
+        </header>
 
         {ready && entries.length === 0 && (
-          <div style={{ marginTop: 24 }}>
-            <button className="empty-add" onClick={onAdd}>
+          <div className="t-empty">
+            <span className="t-empty-mark"><Mark size={64} /></span>
+            <h2>ابدأ وردك</h2>
+            <p>أضف ذكرًا أو وردًا تداوم عليه كل يوم.</p>
+            <p>بياناتك تبقى على جهازك وحدك.</p>
+            <button className="btn btn-primary" onClick={onAdd}>
               أضف وردك الأول
             </button>
           </div>
         )}
 
-        {entries.length > 0 && (
-          <div style={{ marginTop: 24 }}>
-            <div className="sec">
-              <span>المتبقي</span>
-              <button className="txt-btn" onClick={onEdit}>
-                تعديل
-              </button>
-            </div>
-            {remaining.map((e) => (
-              <button
-                key={e.wirdId}
-                className="row"
-                onClick={() => onCount(e.wirdId)}
-                aria-label={`${e.name}، ${ar(e.count)} ${countOf(e)}${e.meta ? '، ' + e.meta : ''}`}
-              >
-                <ProgressSquare size={20} count={e.count} target={e.target} />
-                <div className="tx">
-                  <div className="l1">
-                    <span className="nm">{e.name}</span>
-                    <span className={e.count === 0 ? 'ct zero' : 'ct'}>
-                      {ar(e.count)} <span className="of">{countOf(e)}</span>
-                    </span>
-                  </div>
-                  {e.meta && <span className="mt">{e.meta}</span>}
-                </div>
-              </button>
-            ))}
-          </div>
+        {remaining.length > 0 && (
+          <section className="t-list" aria-label="المتبقي">
+            {remaining.map((e) => {
+              const c = shownCount(e);
+              return (
+                <button
+                  key={e.wirdId}
+                  className="t-row"
+                  onClick={() => onCount(e.wirdId)}
+                  aria-label={`${e.name}، ${ar(c)} ${ofText(e)}${e.meta ? '، ' + e.meta : ''}`}
+                >
+                  <Vessel count={c} target={e.target} />
+                  <span className="t-tx">
+                    <span className="t-nm">{e.name}</span>
+                    {e.meta && <span className="t-mt">{e.meta}</span>}
+                  </span>
+                  <span className={c === 0 ? 't-ct zero' : 't-ct'}>
+                    {ar(c)} <span className="t-of">{ofText(e)}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </section>
         )}
 
         {done.length > 0 && (
-          <div style={{ marginTop: 16 }}>
-            <div className="sec">
-              <span>تم</span>
-            </div>
+          <section className="t-list t-done" aria-label="تمّ">
+            <h2 className="t-sec">تمّ</h2>
             {done.map((e) => (
-              <button
-                key={e.wirdId}
-                className="row done"
-                onClick={() => onCount(e.wirdId)}
-                aria-label={`${e.name}، تم`}
-              >
-                <ProgressSquare size={20} count={e.count} target={e.target} />
-                <div className="tx">
-                  <span className="nm">{e.name}</span>
-                </div>
+              <button key={e.wirdId} className="t-row done" onClick={() => onCount(e.wirdId)} aria-label={`${e.name}، تمّ`}>
+                <Vessel count={e.target} target={e.target} />
+                <span className="t-tx">
+                  <span className="t-nm">{e.name}</span>
+                </span>
               </button>
             ))}
+          </section>
+        )}
+
+        {entries.length > 0 && (
+          <div className="t-actions">
+            <button className="text-btn" onClick={onAdd}>
+              <PlusIcon />
+              ورد جديد
+            </button>
+            <button className="text-btn muted" onClick={onEdit}>
+              ترتيب وتعديل
+            </button>
           </div>
         )}
       </div>

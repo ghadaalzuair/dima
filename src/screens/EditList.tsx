@@ -1,9 +1,9 @@
-// «تعديل» — list of active wirds: open one to edit or delete it, or move it up/down.
-// Not in the approved handoff (open-items.md #2); built from approved parts. Pending approval.
+// «ترتيب وتعديل» — the active wirds: open one to edit or delete it, or move it up / down.
 
 import { activeWirds } from '../lib/model';
+import { ar } from '../lib/arabic';
 import { useAppState, useStoreApi } from '../lib/useStore';
-import { ChevronBack, ChevronVertical, PlusIcon } from '../components/Icons';
+import { ChevronBack, ChevronDown, ChevronUp, PlusIcon } from '../components/Icons';
 
 interface Props {
   onBack: () => void;
@@ -17,41 +17,40 @@ export function EditList({ onBack, onOpen, onAdd }: Props) {
   const list = activeWirds(wirds);
 
   return (
-    <div className="layer push" style={{ background: 'var(--background)' }}>
+    <div className="layer push">
       <div className="screen">
-        <div className="nav" style={{ padding: '0 12px 0 8px' }}>
-          <button className="nav-action" onClick={onBack} style={{ paddingRight: 8 }}>
+        <div className="nav">
+          <button className="nav-back" onClick={onBack}>
             <ChevronBack />
             اليوم
           </button>
-          <button className="icon-btn" aria-label="ورد جديد" onClick={onAdd}>
-            <PlusIcon />
-          </button>
         </div>
         <div className="scroll">
-          <div className="title-block">
-            <h1>تعديل</h1>
+          <div className="page-head">
+            <h1>ترتيب وتعديل</h1>
+            <span className="sub">اضغط على الورد لتعديله أو حذفه.</span>
           </div>
-          <div style={{ marginTop: 16 }}>
+          <ul className="e-list">
             {list.map((w, i) => (
-              <div key={w.id} className="erow">
-                <button className="open" onClick={() => onOpen(w.id)} aria-label={`تعديل ${w.name}`} style={{ paddingRight: 12 }}>
-                  <span className="nm">{w.name}</span>
-                  <span className="mt">{w.meta ?? ''}</span>
+              <li key={w.id} className="e-row">
+                <button className="e-open" onClick={() => onOpen(w.id)} aria-label={`تعديل ${w.name}`}>
+                  <span className="e-nm">{w.name}</span>
+                  <span className="e-mt">{ar(w.target)}{w.meta ? `، ${w.meta}` : ''}</span>
                 </button>
                 <button className="icon-btn" aria-label={`نقل ${w.name} إلى أعلى`} disabled={i === 0} onClick={() => store.move(w.id, -1)}>
-                  <ChevronVertical dir="up" />
+                  <ChevronUp />
                 </button>
-                <button
-                  className="icon-btn"
-                  aria-label={`نقل ${w.name} إلى أسفل`}
-                  disabled={i === list.length - 1}
-                  onClick={() => store.move(w.id, 1)}
-                >
-                  <ChevronVertical dir="down" />
+                <button className="icon-btn" aria-label={`نقل ${w.name} إلى أسفل`} disabled={i === list.length - 1} onClick={() => store.move(w.id, 1)}>
+                  <ChevronDown />
                 </button>
-              </div>
+              </li>
             ))}
+          </ul>
+          <div className="t-actions">
+            <button className="text-btn" onClick={onAdd} aria-label="ورد جديد">
+              <PlusIcon />
+              ورد جديد
+            </button>
           </div>
         </div>
       </div>

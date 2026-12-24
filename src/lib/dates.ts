@@ -1,9 +1,25 @@
 // Local calendar days and Umm al-Qura Hijri presentation.
-// A "day key" is the user's local calendar date as YYYY-MM-DD; the day starts at local midnight.
+// A "day key" is the user's local calendar date as YYYY-MM-DD. By default the day starts at local
+// midnight; the user may move the start to 03:00 so late-night wirds count for the evening they belong to.
 
 import { ar } from './arabic';
 
 export type DayKey = string;
+
+let dayStartHour = 0;
+
+/** 0 (midnight) or 3 (after 3 am). Only changes how *now* maps to a day; stored days are never rewritten. */
+export function setDayStartHour(h: number): void {
+  dayStartHour = h === 3 ? 3 : 0;
+}
+export function getDayStartHour(): number {
+  return dayStartHour;
+}
+
+/** The day key "now" belongs to, honouring the day-start setting. */
+export function currentDayKey(now: Date): DayKey {
+  return dayKey(new Date(now.getTime() - dayStartHour * 3600000));
+}
 
 export function dayKey(d: Date): DayKey {
   const y = d.getFullYear();
@@ -28,8 +44,10 @@ export function diffDays(a: DayKey, b: DayKey): number {
   return Math.round((fromKey(a).getTime() - fromKey(b).getTime()) / 86400000);
 }
 
+/** Time until the next day boundary (local midnight, or 03:00 when the day starts after 3 am). */
 export function msUntilNextMidnight(now = new Date()): number {
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 50);
+  let next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), dayStartHour, 0, 0, 50);
+  if (next.getTime() <= now.getTime()) next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, dayStartHour, 0, 0, 50);
   return next.getTime() - now.getTime();
 }
 

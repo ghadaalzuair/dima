@@ -1,15 +1,20 @@
-// Subtle tactile feedback where the platform allows it.
-// Android/Chrome: Vibration API. iOS Safari has no Vibration API; since iOS 18, toggling a
-// native <input type="checkbox" switch> plays the system haptic, so we use a hidden one.
-// Both only work inside a user gesture, which is where these are called.
+// Tactile feedback where the platform allows it, so a wird can be counted with eyes closed.
+// Android/Chrome: Vibration API. iOS has no Vibration API; since iOS 18, toggling a native
+// <input type="checkbox" switch> plays the system tick, so a hidden one is used.
+// Every call must happen inside the user's gesture (iOS ignores ticks fired later from a timer),
+// which is why the iOS patterns are a single tick and never a timed sequence.
 
 const canVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
 const isIOS =
   typeof navigator !== 'undefined' &&
   (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-let iosLabel: HTMLLabelElement | null = null;
+let enabled = true;
+export function setHapticsEnabled(on: boolean): void {
+  enabled = on;
+}
 
+let iosLabel: HTMLLabelElement | null = null;
 function iosTick(): void {
   if (!iosLabel) {
     iosLabel = document.createElement('label');
@@ -25,16 +30,30 @@ function iosTick(): void {
   iosLabel.click();
 }
 
-export function tapHaptic(): void {
+function play(pattern: number | number[]): void {
+  if (!enabled) return;
   try {
-    if (canVibrate) navigator.vibrate(8);
+    if (canVibrate) navigator.vibrate(pattern);
     else if (isIOS) iosTick();
-  } catch { /* never let feedback break counting */ }
+  } catch { /* feedback must never break counting */ }
 }
 
-export function successHaptic(): void {
-  try {
-    if (canVibrate) navigator.vibrate([14, 70, 22]);
-    else if (isIOS) { iosTick(); setTimeout(iosTick, 110); }
-  } catch { /* ignore */ }
+export type Beat = 'tap' | 'milestone' | 'complete' | 'refuse';
+
+/**
+ * tap       — every count
+ * milestone — each tenth (or each 33rd for tasbih targets such as 33 / 99)
+ * complete  — the target is reached
+ * refuse    — a tap after completion: nothing was counted
+ */
+export function beat(kind: Beat): void {
+  if (kind === 'tap') play(12);
+  else if (kind === 'milestone') play(28);
+  else if (kind === 'complete') play([18, 60, 34]);
+  else play([8, 40, 8]);
+}
+
+/** Where a firmer tick falls: every 33 for targets made of 33s (33, 99 …), otherwise every 10. */
+export function milestoneStep(target: number): number {
+  return target % 33 === 0 && target % 10 !== 0 ? 33 : 10;
 }

@@ -89,17 +89,25 @@ export function setCount(record: DayRecord, wirdId: string, count: number, now =
   };
 }
 
-/** Today's snapshot follows an edit; the count is kept (clamped to the new target). */
+/**
+ * Today's snapshot follows an edit. The count is kept as it was, even above a lowered target,
+ * so lowering a target and raising it again never loses progress. Use `shownCount` to display it.
+ */
 export function applyEdit(record: DayRecord, w: Wird, now = Date.now()): DayRecord {
   const found = record.entries.some((e) => e.wirdId === w.id);
   const entries = found
-    ? record.entries.map((e) => (e.wirdId === w.id ? snapshot(w, e.count) : e))
+    ? record.entries.map((e) => (e.wirdId === w.id ? { ...snapshot(w), count: Math.max(0, e.count) } : e))
     : [...record.entries, snapshot(w)];
   return { ...record, entries: sortEntries(entries), updatedAt: now };
 }
 
 export function removeEntry(record: DayRecord, wirdId: string, now = Date.now()): DayRecord {
   return { ...record, entries: record.entries.filter((e) => e.wirdId !== wirdId), updatedAt: now };
+}
+
+/** The count as shown and as acted on: never above the target. */
+export function shownCount(e: { count: number; target: number }): number {
+  return Math.max(0, Math.min(e.count, e.target));
 }
 
 export function isDone(e: DayEntry): boolean {

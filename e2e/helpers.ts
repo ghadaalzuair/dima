@@ -10,7 +10,7 @@ export async function openApp(page: Page, opts: { splash?: boolean } = {}) {
 }
 
 export async function addWird(page: Page, w: { name: string; target: string; unit?: string; meta?: string; text?: string; customUnit?: string }) {
-  await page.getByRole('button', { name: 'ورد جديد' }).first().click();
+  await page.getByRole('button', { name: /^(ورد جديد|أضف وردك الأول)$/ }).first().click();
   await page.getByLabel('الاسم').fill(w.name);
   await page.getByLabel('العدد اليومي').fill(w.target);
   if (w.unit) await page.getByRole('radio', { name: w.unit }).click();

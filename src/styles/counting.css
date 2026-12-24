@@ -18,6 +18,9 @@
   padding: var(--s-4) 0;
   text-align: start; text-wrap: pretty; color: var(--fg);
 }
+/* Long text scrolls inside its box: the last line fades out instead of being cut (the fade sits in the padding
+   when everything fits, so short text is untouched). */
+.c-text { -webkit-mask-image: linear-gradient(#000 calc(100% - var(--s-4)), transparent); mask-image: linear-gradient(#000 calc(100% - var(--s-4)), transparent); }
 .c-text.l { font: var(--t-dhikr-l); }
 .c-text.m { font: var(--t-dhikr-m); }
 .c-text.s { font: var(--t-dhikr-s); text-wrap: pretty; }
@@ -27,7 +30,7 @@
 .c-num { display: flex; align-items: baseline; gap: 10px; min-height: 4.5rem; } /* the number, then «من ١٠٠» beside it */
 .c-num.done .c-done-word { line-height: 1; }
 .c-n { font: var(--t-counter); color: var(--fg); }
-.c-done-word { font: var(--t-counter); font-size: 3.25rem; color: var(--accent); }
+.c-done-word { font: var(--t-counter); font-size: 2.75rem; color: var(--accent); }
 .c-of { font: var(--t-body); color: var(--fg-subtle); }
 
 /* The counting grid (original design): 10 columns, two blocks of fifty, one square per count. */
@@ -64,7 +67,7 @@
 @media (max-height: 700px) {
   .c-stage { gap: var(--s-3); padding-bottom: var(--s-4); }
   .c-n { font: var(--t-counter-sm); }
-  .c-text.l { font-size: 1.875rem; line-height: 3.625rem; }
+  .c-text.l { font-size: 1.5rem; line-height: 2.75rem; }
 }
 
 /* Manual entry sheet */

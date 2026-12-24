@@ -4,7 +4,7 @@
 .t-head { position: relative; padding: var(--s-4) var(--gutter) 0; padding-inline-end: calc(var(--gutter) + var(--tap)); display: flex; flex-direction: column; }
 .t-opts { position: absolute; top: var(--s-2); inset-inline-end: var(--s-2); }
 .t-kicker { font: var(--t-secondary); color: var(--fg-subtle); }
-.t-head h1 { font: var(--t-display); font-size: 2rem; line-height: 2.75rem; margin-top: 2px; }
+.t-head h1 { font: var(--t-display); margin-top: 2px; }
 .t-status { margin-top: var(--s-1); font: var(--t-body); color: var(--accent); }
 
 .t-list { margin-top: var(--s-6); }

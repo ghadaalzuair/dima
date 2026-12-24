@@ -127,13 +127,15 @@ function LoadError() {
 
 export function App() {
   const { stack, tab, setTab, push, replace, back } = useNav();
-  const { loadError, prefs } = useAppState();
+  const { loadError, prefs, ready } = useAppState();
   useDayRollover(prefs.dayStartHour);
 
   useEffect(() => setHapticsEnabled(prefs.haptics), [prefs.haptics]);
 
   // المظهر: applied to <html>, remembered for the very first paint of the next launch (index.html).
   useEffect(() => {
+    // Until the saved settings are loaded, keep what index.html applied (never flash the default).
+    if (!ready) return;
     const mq = matchMedia('(prefers-color-scheme: light)');
     const apply = () => {
       const light = prefs.theme === 'light' || (prefs.theme === 'system' && mq.matches);
@@ -143,7 +145,7 @@ export function App() {
     try { localStorage.setItem('dima.theme', prefs.theme); } catch { /* private mode: fine */ }
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [prefs.theme]);
+  }, [prefs.theme, ready]);
 
   // The tab screens underneath a pushed screen are unreachable for touch, keyboard and screen readers.
   const hostRef = useRef<HTMLDivElement>(null);

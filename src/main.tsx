@@ -55,7 +55,7 @@ if (splash) {
 
 // Fonts must be the real bundled faces, never a silent fallback.
 if (document.fonts) {
-  const faces = ["400 16px 'Plex Arabic'", "500 16px 'Plex Arabic'", "400 22px 'Amiri'"];
+  const faces = ["400 16px 'Plex Arabic'", "500 16px 'Plex Arabic'", "500 22px 'Noto Naskh Arabic'"];
   Promise.all(faces.map((f) => document.fonts.load(f, 'ديمة ٦٧'))).then(() => {
     const ok = faces.every((f) => document.fonts.check(f, 'ديمة ٦٧'));
     document.documentElement.dataset.fonts = ok ? 'ok' : 'missing';

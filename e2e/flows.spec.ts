@@ -173,7 +173,7 @@ test('record reads real data; future days are inert', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^الخميس ٢٣ جمادى الآخرة$/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'الشهر التالي' })).toBeDisabled();
   await expect(page.locator('.per .q')).toHaveText(['١ من ١']);
-  await expect(page.locator('.weeks li').last().locator('.wk-v')).toHaveText('١');
+  await expect(page.locator('.weeks li').last().locator('.wk-v')).toHaveText('١ من ١');
   await expect(page.locator('.weeks li.off')).toHaveCount(3); // weeks before first use: nothing drawn
   // 1 Jumada al-Akhirah 1448 is a Wednesday: four leading blanks (Sat…Tue) hold their columns.
   const blanks = page.locator('.cal:not(.heads) li.blank');
@@ -270,7 +270,7 @@ test('rolls over at midnight while open; yesterday stays in the record', async (
   await expect(page.locator('.r-detail .q')).toHaveText(['١ من ٥']);
   // The weekly chart: this week has two days in use (yesterday and today), none complete.
   await expect(page.locator('.weeks li').last()).toContainText('هذا الأسبوع');
-  await expect(page.locator('.weeks li').last().locator('.wk-v')).toHaveText('٠');
+  await expect(page.locator('.weeks li').last().locator('.wk-v')).toHaveText('٠ من ٢');
 });
 
 test('long names and long dhikr text save, with no time set', async ({ page }) => {

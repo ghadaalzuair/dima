@@ -1,0 +1,2 @@
+# iCalendar requires CRLF line endings: store these files byte for byte.
+*.ics -text

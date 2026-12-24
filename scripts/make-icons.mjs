@@ -7,32 +7,32 @@
 import sharp from 'sharp';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
-const NIGHT = '#0E1328';
-const INK = '#EEF0F7';
+const NIGHT = '#1D2652';
+const INK = '#F3F4FA';
 const RAIN = '#A9BDF2';
 
-/** scale 1 = maskable (inside the 409-unit safe circle); "any" / Apple art is drawn 1.2× larger,
- *  since iOS only rounds the corners and a smaller glyph reads undersized on the home screen. */
-const ICON = (scale = 1) => `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+/** The icon is the name itself: the «ديمة» wordmark (rain dots included) on the navy canvas.
+ *  scale 1 = maskable (the whole word inside the 409-unit safe circle); "any" / Apple art is 1.2× larger,
+ *  since iOS only rounds the corners. */
+const ICON = (scale = 1) => {
+  const w = 600 * scale;
+  const h = w * (142 / 244);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <rect width="1024" height="1024" fill="${NIGHT}"/>
-<g transform="translate(512 512) scale(${scale}) translate(-512 -512)">
-<rect x="476" y="196" width="72" height="72" fill="${RAIN}" opacity=".75"/>
-<rect x="476" y="308" width="72" height="72" fill="${RAIN}"/>
-<rect x="337" y="449" width="350" height="350" fill="none" stroke="${INK}" stroke-width="46" stroke-linejoin="miter"/>
-<rect x="384" y="620" width="256" height="132" fill="${RAIN}"/>
-</g>
+<svg x="${512 - w / 2}" y="${512 - h / 2 + 10 * scale}" width="${w}" height="${h}" viewBox="18 -22 244 142">${WORDMARK}</svg>
 </svg>`;
+};
 
-/** Small sizes (favicon): fewer, heavier parts so it stays legible at 16–32 px. */
-const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+/** Favicon: the same wordmark, filling the tile. */
+const FAVICON = () => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
 <rect width="64" height="64" fill="${NIGHT}"/>
-<rect x="28" y="7" width="8" height="8" fill="${RAIN}"/>
-<rect x="17" y="24" width="30" height="30" fill="none" stroke="${INK}" stroke-width="5"/>
-<rect x="21.5" y="39" width="21" height="10.5" fill="${RAIN}"/>
+<svg x="3" y="15" width="58" height="34" viewBox="18 -22 244 142">${'${WORDMARK}'}</svg>
 </svg>`;
 
 /** Strokes only: the launch image has no drops, so the splash's drops fall in once instead of blinking. */
 const WORDMARK_STROKES = `<g fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter"><path d="M206 20 Q238 36 242 70 H190"/><path d="M170 38 V70 H66"/><circle cx="118" cy="86" r="16"/><path d="M72 70 C36 70 34 22 58 22 C82 22 86 58 72 70 Z"/></g>`;
+const RAIN_DOTS = `<g fill="${RAIN}"><rect x="40" y="-14" width="16" height="16"/><rect x="62" y="-14" width="16" height="16"/><rect x="144" y="92" width="16" height="16"/><rect x="166" y="92" width="16" height="16"/></g>`;
+const WORDMARK = WORDMARK_STROKES + RAIN_DOTS;
 
 mkdirSync('public/icons', { recursive: true });
 const icons = [
@@ -46,7 +46,7 @@ for (const [name, size, scale] of icons) {
   await sharp(Buffer.from(ICON(scale))).resize(size, size).png({ compressionLevel: 9 }).toFile(`public/icons/${name}`);
   console.log('wrote', name);
 }
-writeFileSync('public/icons/favicon.svg', FAVICON);
+writeFileSync('public/icons/favicon.svg', FAVICON());
 writeFileSync('public/icons/mark.svg', ICON(1.2));
 console.log('wrote favicon.svg, mark.svg');
 

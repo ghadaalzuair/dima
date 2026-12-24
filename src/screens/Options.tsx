@@ -4,6 +4,7 @@
 import { useRef, useState } from 'react';
 import { ar, daysPhrase } from '../lib/arabic';
 import { backupFileName, makeBackup, parseBackup, type BackupFile } from '../lib/backup';
+import { reminderHref, roundQuarter, timeLabel } from '../lib/reminder';
 import { useAppState, useStoreApi } from '../lib/useStore';
 import { ChevronBack, Wordmark } from '../components/Icons';
 import { Sheet } from '../components/Sheet';
@@ -104,6 +105,26 @@ export function Options({ onBack }: { onBack: () => void }) {
                 ? 'ما تقرؤه بعد منتصف الليل وقبل الثالثة فجرًا يُحتسب لليوم السابق، كأذكار ما قبل النوم.'
                 : 'يبدأ يوم جديد عند منتصف الليل.'}
             </p>
+          </section>
+
+          <section className="o-sec">
+            <h2>تذكير يومي</h2>
+            <p className="o-hint">يُضاف إلى تقويم جوالك تنبيهًا يتكرر كل يوم، فيصلك حتى والتطبيق مغلق. لا يُرسل شيء إلى أي مكان.</p>
+            <div className="field o-time">
+              <label htmlFor="o-time">الوقت</label>
+              <input
+                id="o-time"
+                className="input"
+                type="time"
+                step={900}
+                value={prefs.reminderTime}
+                onChange={(e) => e.target.value && store.setPrefs({ reminderTime: roundQuarter(e.target.value) })}
+              />
+            </div>
+            <a className="btn btn-quiet o-rem" href={reminderHref(prefs.reminderTime)} target="_blank" rel="noopener">
+              أضف تذكير {timeLabel(prefs.reminderTime)} إلى التقويم
+            </a>
+            <p className="o-hint">لتذكير آخر، كالمساء، غيّر الوقت وأضفه مرة ثانية. لإيقاف التذكير احذفه من تطبيق التقويم.</p>
           </section>
 
           <section className="o-sec">

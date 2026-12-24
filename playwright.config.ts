@@ -8,15 +8,15 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: 'http://localhost:4791',
     locale: 'ar-SA',
     timezoneId: 'Asia/Riyadh',
     trace: 'off',
   },
   webServer: {
-    command: 'npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: true,
+    command: 'npx vite preview --port 4791 --strictPort',
+    url: 'http://localhost:4791',
+    reuseExistingServer: false,
   },
   projects: [
     { name: 'iphone-webkit', use: { ...devices['iPhone 13'] } }, // 390 × 844, WebKit (Safari engine)

@@ -1,5 +1,5 @@
 /* ديمة — design tokens.
-   Concept: «الإناء والمطر» — one night canvas; the square is a vessel that fills, drop by drop.
+   Concept: «الإناء والمطر» — one navy canvas (#1D2652, the original counting navy); the square is a vessel that fills, drop by drop.
    One canvas everywhere is deliberate: an installed iOS web app has a single status-bar style
    (black-translucent → white clock), so every screen's top edge must be dark. No seams, no strip.
 
@@ -8,17 +8,17 @@
 
 :root {
   /* ---- primitives: night ink ---- */
-  --ink-1000: #0A0E1F;
-  --ink-950: #0E1328;
-  --ink-900: #161C38;
-  --ink-850: #1D2546;
-  --ink-800: #2A3358;
-  --ink-700: #3A4677;
-  --ink-600: #5C6A9C;
-  --ink-500: #7B88B8;
-  --ink-400: #8E98BA;
-  --ink-200: #B9C1DB;
-  --ink-50: #EEF0F7;
+  --ink-1000: #141A3A;
+  --ink-950: #1D2652;
+  --ink-900: #232D60;
+  --ink-850: #283369;
+  --ink-800: #2E3A7A;
+  --ink-700: #3F4C94;
+  --ink-600: #6E7CBC;
+  --ink-500: #8592C8;
+  --ink-400: #A3AEDC;
+  --ink-200: #CBD1EC;
+  --ink-50: #F3F4FA;
   /* ---- primitives: rain ---- */
   --rain-500: #A9BDF2;
   --rain-300: #C9D6FA;
@@ -33,7 +33,7 @@
   --surface-raised: var(--ink-850);
   --hairline: var(--ink-800);
   --hairline-strong: var(--ink-700);
-  --scrim: rgb(5 8 20 / 0.62);
+  --scrim: rgb(10 14 36 / 0.62);
 
   /* ---- semantic: text ---- */
   --fg: var(--ink-50);
@@ -54,6 +54,12 @@
   --vessel-water: var(--rain-500);  /* water / complete: 9.9:1 */
   --vessel-mist: var(--ink-600);    /* a started day in the record */
   --vessel-next: var(--rain-300);
+
+  /* ---- semantic: the counting grid (the original 10×10 design) ---- */
+  --grid-empty: #27316A;            /* a quiet track; the count itself is always written above */
+  --grid-filled: #E5E8F5;
+  --grid-next: #7584C6;
+  --grid-gap: 4px;
 
   /* ---- type ---- */
   --font-ui: 'Dima Salawat', 'Plex Arabic', system-ui, sans-serif;

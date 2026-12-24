@@ -116,7 +116,7 @@ describe('round-2 fixes', () => {
     const b = parseBackup(JSON.stringify({ kind: 'dima-backup', version: 1, wirds: [], days: [], prefs: { dayStartHour: 3, haptics: false } }));
     if (!b.ok) throw new Error(b.error);
     await s.restore(b.data);
-    expect(s.get().prefs).toEqual({ dayStartHour: 3, haptics: false });
+    expect(s.get().prefs).toMatchObject({ dayStartHour: 3, haptics: false });
     s = await fresh();
     expect(s.get().firstUse).toBeUndefined();
     expect(s.get().wirds).toHaveLength(0);

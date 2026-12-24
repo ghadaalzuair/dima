@@ -84,7 +84,7 @@ const OF_WORDS = ['', 'واحد', 'اثنين', 'ثلاثة', 'أربعة', 'خ�
 /** Record day detail: «اثنان من ستة», «تامّ» when complete. */
 export function kOfNWords(k: number, n: number): string {
   if (n > 0 && k >= n) return 'تامّ';
-  if (k === 0) return `لم يتمّ شيء من ${n <= 10 ? OF_WORDS[n] : ar(n)}`;
+  if (k === 0) return n === 1 ? 'لم يتمّ' : `لم يتمّ شيء من ${n <= 10 ? OF_WORDS[n] : ar(n)}`;
   const kw = k <= 10 ? COUNT_WORDS[k] : ar(k);
   const nw = n <= 10 ? OF_WORDS[n] : ar(n);
   return `${kw} من ${nw}`;
@@ -109,6 +109,13 @@ export function daysPhrase(k: number): string {
   if ((k >= 3 && k <= 10) || (k > 100 && r >= 3 && r <= 10)) return `${ar(k)} أيام`;
   if (r >= 11) return `${ar(k)} يومًا`;
   return `${ar(k)} يوم`;
+}
+
+const ORDINAL_HUNDREDS = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
+
+/** «المئة الثانية» above the counting grid when a target exceeds 100. */
+export function hundredLabel(index: number): string {
+  return index < ORDINAL_HUNDREDS.length ? `المئة ${ORDINAL_HUNDREDS[index]}` : `المئة ${ar(index + 1)}`;
 }
 
 /** Today's quiet status line: «بقي ورد واحد», «بقي وردان», «بقيت ٤ أوراد», «بقي ١١ وردًا». */

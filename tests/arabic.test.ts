@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ar, completeDaysPhrase, glue, kOfNWords, parseCount, targetInWords, unitAfterTarget } from '../src/lib/arabic';
+import { ar, completeDaysPhrase, glue, hundredLabel, kOfNWords, parseCount, targetInWords, unitAfterTarget } from '../src/lib/arabic';
 
 describe('arabic formatting', () => {
   it('uses Arabic-Indic digits', () => {
@@ -35,6 +35,7 @@ describe('arabic formatting', () => {
     expect(targetInWords('custom', 5, 'ركعة')).toBe('٥ ركعة');
     expect(completeDaysPhrase(5)).toBe('٥ أيام تامة');
     expect(completeDaysPhrase(2)).toBe('يومان تامان');
+    expect(hundredLabel(1)).toBe('المئة الثانية');
   });
 });
 

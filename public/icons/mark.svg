@@ -1,9 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<rect width="1024" height="1024" fill="#0E1328"/>
-<g transform="translate(512 512) scale(1.2) translate(-512 -512)">
-<rect x="476" y="196" width="72" height="72" fill="#A9BDF2" opacity=".75"/>
-<rect x="476" y="308" width="72" height="72" fill="#A9BDF2"/>
-<rect x="337" y="449" width="350" height="350" fill="none" stroke="#EEF0F7" stroke-width="46" stroke-linejoin="miter"/>
-<rect x="384" y="620" width="256" height="132" fill="#A9BDF2"/>
-</g>
+<rect width="1024" height="1024" fill="#1D2652"/>
+<svg x="152" y="314.4918032786885" width="720" height="419.0163934426229" viewBox="18 -22 244 142"><g fill="none" stroke="#F3F4FA" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter"><path d="M206 20 Q238 36 242 70 H190"/><path d="M170 38 V70 H66"/><circle cx="118" cy="86" r="16"/><path d="M72 70 C36 70 34 22 58 22 C82 22 86 58 72 70 Z"/></g><g fill="#A9BDF2"><rect x="40" y="-14" width="16" height="16"/><rect x="62" y="-14" width="16" height="16"/><rect x="144" y="92" width="16" height="16"/><rect x="166" y="92" width="16" height="16"/></g></svg>
 </svg>

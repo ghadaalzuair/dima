@@ -14,8 +14,10 @@ type MetaKey = 'firstUse' | 'schema' | 'prefs';
 export interface Prefs {
   dayStartHour: 0 | 3;
   haptics: boolean;
+  /** Last time chosen for a calendar reminder, "HH:MM" (the reminder itself lives in the phone's calendar). */
+  reminderTime: string;
 }
-export const DEFAULT_PREFS: Prefs = { dayStartHour: 0, haptics: true };
+export const DEFAULT_PREFS: Prefs = { dayStartHour: 0, haptics: true, reminderTime: '08:00' };
 
 function migrate(db: IDBDatabase, oldVersion: number): void {
   if (oldVersion < 1) {

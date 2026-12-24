@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { ar, glue, parseCount, unitAfterTarget } from '../lib/arabic';
+import { ar, glue, hundredLabel, parseCount, unitAfterTarget } from '../lib/arabic';
 import { beat, milestoneStep } from '../lib/haptics';
 import { isDone, shownCount } from '../lib/model';
 import { useAppState, useStoreApi } from '../lib/useStore';
@@ -141,8 +141,10 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
 
   const unitWord = unitAfterTarget(entry.unit, target, entry.customUnit);
   const ofText = `من ${ar(target)}${unitWord ? ' ' + unitWord : ''}`;
-  const segs = segments(target);
-  const activeSeg = done ? -1 : segs.findIndex((s) => count < s.end);
+  // The original grid: one square per count, a hundred to a page. Above 100 it shows the current hundred.
+  const lastPage = Math.floor((target - 1) / 100);
+  const page = Math.min(Math.floor(count / 100), lastPage);
+  const cells = Array.from({ length: Math.min(100, target - page * 100) }, (_, i) => i);
   const nextWird = entries
     .slice(index + 1)
     .concat(entries.slice(0, index))
@@ -234,25 +236,24 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
         </div>
 
         <div className="c-stage" aria-hidden="true">
-          <div className="c-num">
+          <div className={done ? 'c-num done' : 'c-num'}>
             {done ? <span className="c-done-word">تمّ</span> : <Digits value={count} className="c-n" />}
             <span className="c-of">{done ? `${ar(target)} ${ofText}` : ofText}</span>
           </div>
-          <div className={segs.length < 10 ? 'c-row few' : 'c-row'} style={{ ['--n' as string]: segs.length }}>
-            {segs.map((s, i) => {
-              const size = s.end - s.start;
-              const filled = Math.max(0, Math.min(size, count - s.start));
-              const full = filled >= size;
-              let cls = 'c-cell';
-              if (full) cls += ' full';
-              else if (i === activeSeg) cls += ' active';
-              return (
-                <span key={i} className={cls}>
-                  {!full && filled > 0 && <span className="water" style={{ height: `${(filled / size) * 100}%` }} />}
-                  {i === activeSeg && drop > 0 && <span key={drop} className="drop" />}
-                </span>
-              );
-            })}
+          {target > 100 && <span className="c-page">{hundredLabel(page)}</span>}
+          <div className="c-grid">
+            {[cells.slice(0, 50), cells.slice(50)].filter((b) => b.length).map((block, bi) => (
+              <div key={bi} className="g">
+                {block.map((i) => {
+                  const n = page * 100 + i; // absolute index of this cell
+                  let cls = 'sq';
+                  if (n < count) cls += ' on';
+                  else if (n === count && !done) cls += ' next';
+                  if (n === count - 1 && drop > 0) cls += ' pop';
+                  return <span key={n === count - 1 ? `${i}-${drop}` : i} className={cls} />;
+                })}
+              </div>
+            ))}
           </div>
         </div>
       </div>

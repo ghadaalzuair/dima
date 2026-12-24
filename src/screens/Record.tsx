@@ -3,7 +3,7 @@
 // complete (full vessel), started (a band of water), or nothing — never a score of misses.
 
 import { useMemo, useRef, useState } from 'react';
-import { ar, kOfNWords, unitAfterTarget } from '../lib/arabic';
+import { ar, completeDaysPhrase, daysPhrase, kOfNWords, unitAfterTarget } from '../lib/arabic';
 import {
   diffDays, fromKey, GREGORIAN_MONTHS, hijri, hijriMonthOf, HIJRI_MONTHS, nextHijriMonth, prevHijriMonth, satColumn,
   WEEK_HEADS, weekdayName, type DayKey, type HijriMonth,
@@ -58,6 +58,15 @@ export function Record() {
     setMonth(m);
     const lastDay = m.days[m.days.length - 1];
     setSelected(m.days.includes(today) ? today : diffDays(lastDay, today) < 0 ? lastDay : m.days[0]);
+  }
+
+  /** A tap on a bar opens that day: its month in the calendar, and its detail. */
+  const detailRef = useRef<HTMLElement>(null);
+  function pickDay(d: DayKey) {
+    const m = hijriMonthOf(d);
+    if (m.y !== month.y || m.m !== month.m) setMonth(m);
+    setSelected(d);
+    detailRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   const sel = summarize(selected, days.get(selected), today);
@@ -136,7 +145,7 @@ export function Record() {
           )}
         </div>
 
-        <section className="r-detail" aria-live="polite">
+        <section className="r-detail" aria-live="polite" ref={detailRef}>
           <div className="hd">
             <h2>
               {weekdayName(selected)} {ar(hijri(selected).d)} {HIJRI_MONTHS[hijri(selected).m - 1]}
@@ -164,10 +173,43 @@ export function Record() {
         </section>
 
         {stats.perWird.length > 0 && stats.tracked > 0 && (
-          <section className="r-steady">
-            <h2>آخر ثلاثين يومًا</h2>
-            <p className="sub">عدد الأيام التي أتممت فيها كل ورد</p>
-            <ul className="per">
+          <section className="r-steady" aria-labelledby="r-steady-h">
+            <h2 id="r-steady-h">آخر ثلاثين يومًا</h2>
+            <p className="r-lead">
+              <strong>{completeDaysPhrase(stats.complete)}</strong>
+              {stats.complete > 0 ? ` من ${daysPhrase(stats.tracked)}` : ''}
+            </p>
+            <p className="sub">ارتفاع العمود: ما أتممته من أورادك في ذلك اليوم. العمود الممتلئ: أتممتها كلها.</p>
+            <div className="chart">
+              <span className="chart-top" aria-hidden="true">كلها</span>
+              <ol className="bars">
+                {stats.window.map((d, i) => {
+                  const before = diffDays(d.date, firstUse ?? today) < 0;
+                  const share = d.n > 0 ? d.k / d.n : 0;
+                  const label = `${weekdayName(d.date)} ${ar(hijri(d.date).d)} ${HIJRI_MONTHS[hijri(d.date).m - 1]}، ${
+                    d.n > 0 ? kOfNWords(d.k, d.n) : 'لا يوجد سجل'
+                  }`;
+                  const tick = i === stats.window.length - 1 ? 'اليوم' : (stats.window.length - 1 - i) % 7 === 0 ? ar(hijri(d.date).d) : '';
+                  return (
+                    <li key={d.date} className={d.date === selected ? 'sel' : undefined}>
+                      {before ? (
+                        <span className="bar-hit" aria-hidden="true" />
+                      ) : (
+                        <button className="bar-hit" aria-label={label} aria-pressed={d.date === selected} onClick={() => pickDay(d.date)}>
+                          {d.n > 0 && d.k > 0 ? (
+                            <span className={share >= 1 ? 'bar full' : 'bar'} style={{ height: `${Math.max(8, share * 100)}%` }} />
+                          ) : (
+                            <span className="bar none" />
+                          )}
+                        </button>
+                      )}
+                      <span className="tick" aria-hidden="true">{tick}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+            <ul className="per" aria-label="كل ورد">
               {stats.perWird.map((w) => (
                 <li key={w.wirdId}>
                   <span className="nmx">{w.name}</span>

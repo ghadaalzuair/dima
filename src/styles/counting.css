@@ -9,48 +9,39 @@
   -webkit-user-select: none; user-select: none;
 }
 .c-zone:focus-visible { outline-offset: -6px; }
-.c-head { text-align: center; padding-top: var(--s-2); }
+.c-head { text-align: start; padding-top: var(--s-2); }
 .c-eyebrow { font: var(--t-label); color: var(--fg-subtle); }
 
-.c-text-wrap { flex: 1; min-height: 0; display: flex; }
+.c-text-wrap { flex: 1; min-height: 5.5rem; display: flex; } /* the dhikr is never squeezed out by the grid */
 .c-text {
   margin: auto 0; width: 100%; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
   padding: var(--s-4) 0;
-  text-align: center; text-wrap: pretty; color: var(--fg);
+  text-align: start; text-wrap: pretty; color: var(--fg);
 }
 .c-text.l { font: var(--t-dhikr-l); }
 .c-text.m { font: var(--t-dhikr-m); }
 .c-text.s { font: var(--t-dhikr-s); text-wrap: pretty; }
 .is-done .c-text { color: var(--fg-muted); transition: color var(--d-slow) var(--ease); }
 
-.c-stage { flex: none; padding: var(--s-2) 0 var(--s-6); display: flex; flex-direction: column; align-items: center; gap: var(--s-5); }
-.c-num { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+.c-stage { flex: none; padding: var(--s-2) 0 var(--s-5); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); }
+.c-num { display: flex; align-items: baseline; gap: 10px; min-height: 4.5rem; } /* the number, then «من ١٠٠» beside it */
+.c-num.done .c-done-word { line-height: 1; }
 .c-n { font: var(--t-counter); color: var(--fg); }
 .c-done-word { font: var(--t-counter); font-size: 3.25rem; color: var(--accent); }
 .c-of { font: var(--t-body); color: var(--fg-subtle); }
 
-/* Ten vessels: each fills from the bottom with its share of the target. */
-.c-row { width: 100%; display: grid; grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr)); gap: 6px; }
-.c-row.few { width: min(100%, calc(var(--n) * 56px)); }
-.c-cell {
-  aspect-ratio: 1; position: relative; overflow: hidden;
-  box-shadow: inset 0 0 0 var(--stroke) var(--vessel-empty);
-}
-.c-cell .water { position: absolute; inset: auto 0 0 0; background: var(--vessel-water); transition: height var(--d-slow) var(--ease); }
-.c-cell.active { box-shadow: inset 0 0 0 var(--stroke) var(--vessel-next); }
-.c-cell.full { background: var(--vessel-water); box-shadow: none; animation: brim var(--d-slow) var(--ease); }
-@keyframes brim { 0% { transform: scale(.86); } 60% { transform: scale(1.04); } 100% { transform: none; } }
-.c-cell .drop {
-  position: absolute; left: 50%; top: 0; width: 22%; aspect-ratio: 1; margin-left: -11%;
-  background: var(--accent-strong);
-  animation: fall 320ms var(--ease-drop) forwards;
-}
-@keyframes fall { 0% { transform: translateY(-120%); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(320%); opacity: 0; } }
-.is-done .c-row { animation: settle .6s var(--ease); }
-@keyframes settle { 0% { transform: translateY(0); } 40% { transform: translateY(-4px); } 100% { transform: none; } }
+/* The counting grid (original design): 10 columns, two blocks of fifty, one square per count. */
+.c-page { align-self: stretch; font: var(--t-secondary); color: var(--fg-subtle); }
+.c-grid { width: 100%; max-width: max(200px, calc(100vh - 500px)); display: flex; flex-direction: column; gap: 10px; }
+.g { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--grid-gap); }
+.sq { aspect-ratio: 1; background: var(--grid-empty); transition: background-color .16s ease; }
+.sq.on { background: var(--grid-filled); }
+.sq.next { box-shadow: inset 0 0 0 1.5px var(--grid-next); }
+.sq.pop { animation: pop .24s cubic-bezier(.2,.8,.3,1); }
+@keyframes pop { 0% { transform: scale(.6); } 65% { transform: scale(1.05); } 100% { transform: none; } }
+.is-done .sq.on { background: var(--accent); transition: background-color var(--d-slow) var(--ease); }
 @media (prefers-reduced-motion: reduce) {
-  .c-cell .drop { display: none; }
-  .c-cell.full, .is-done .c-row { animation: none; }
+  .sq.pop { animation: none; }
 }
 
 .c-complete { flex: none; padding: 0 var(--gutter) var(--s-4); }

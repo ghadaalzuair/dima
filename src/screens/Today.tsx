@@ -2,7 +2,7 @@ import { ar, remainingPhrase, unitAfterTarget } from '../lib/arabic';
 import { gregorianLong, hijriDayMonth, weekdayName } from '../lib/dates';
 import { isDone, shownCount, type DayEntry } from '../lib/model';
 import { useAppState } from '../lib/useStore';
-import { Mark, OptionsIcon, PlusIcon } from '../components/Icons';
+import { OptionsIcon, PlusIcon, Wordmark } from '../components/Icons';
 import { Vessel } from '../components/Vessel';
 
 interface Props {
@@ -41,7 +41,7 @@ export function Today({ onCount, onAdd, onEdit, onOptions }: Props) {
 
         {ready && entries.length === 0 && (
           <div className="t-empty">
-            <span className="t-empty-mark"><Mark size={64} /></span>
+            <span className="t-empty-mark"><Wordmark className="t-empty-wm" /></span>
             <h2>ابدأ وردك</h2>
             <p>أضف ذكرًا أو وردًا تداوم عليه كل يوم.</p>
             <p>بياناتك تبقى على جهازك وحدك.</p>

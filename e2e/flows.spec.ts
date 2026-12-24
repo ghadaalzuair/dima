@@ -30,7 +30,7 @@ test('first launch: splash, then an empty Today with real fonts and dark status 
   await expect(page.getByRole('button', { name: 'أضف وردك الأول' })).toBeVisible();
   // The top edge under the translucent status bar is the night canvas, never white.
   const top = await page.evaluate(() => getComputedStyle(document.querySelector('.screen')!).backgroundColor);
-  expect(top).toBe('rgb(14, 19, 40)');
+  expect(top).toBe('rgb(29, 38, 82)');
   expect(await page.locator('meta[name=apple-mobile-web-app-status-bar-style]').getAttribute('content')).toBe('black-translucent');
   await page.reload();
   await expect(page.locator('#splash')).toHaveCount(0);
@@ -60,7 +60,8 @@ test('create, count, undo, manual entry, zero confirm, reset, complete, next, pe
   await expect(page.locator('.c-eyebrow')).toHaveText('الاستغفار');
   await tap(page, 5);
   await expectCount(page, '٥');
-  await expect(page.locator('.c-cell.active .water')).toHaveCount(1);
+  await expect(page.locator('.sq.on')).toHaveCount(5);
+  await expect(page.locator('.sq.next')).toHaveCount(1);
   await page.getByRole('button', { name: 'تراجع' }).click();
   await expectCount(page, '٤');
 
@@ -70,7 +71,7 @@ test('create, count, undo, manual entry, zero confirm, reset, complete, next, pe
   await expect(page.getByLabel('العدد المنجز')).toHaveValue('٦٧');
   await page.getByRole('button', { name: 'حفظ' }).click();
   await expectCount(page, '٦٧');
-  await expect(page.locator('.c-cell.full')).toHaveCount(6);
+  await expect(page.locator('.sq.on')).toHaveCount(67);
 
   // Entering ٠ never wipes silently: it asks first, and «إبقاء العدد» keeps it.
   await page.getByRole('button', { name: 'إدخال العدد' }).click();
@@ -263,7 +264,12 @@ test('rolls over at midnight while open; yesterday stays in the record', async (
   await expect(page.getByRole('heading', { name: '٢٣ جمادى الآخرة' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^أ، ٠ من ٥/ })).toBeVisible();
   await tab(page, 'السجل');
-  await page.getByRole('button', { name: /^الأربعاء ٢٢/ }).click();
+  await page.locator('.cal').getByRole('button', { name: /^الأربعاء ٢٢/ }).click();
+  await expect(page.locator('.r-detail .q')).toHaveText(['١ من ٥']);
+  // The chart: one bar per day; tapping a bar opens that day too.
+  await page.locator('.cal').getByRole('button', { name: /^الخميس ٢٣/ }).click();
+  await page.locator('.bars').getByRole('button', { name: /^الأربعاء ٢٢/ }).click();
+  await expect(page.locator('.r-detail h2')).toHaveText(/^الأربعاء ٢٢ جمادى الآخرة/);
   await expect(page.locator('.r-detail .q')).toHaveText(['١ من ٥']);
 });
 

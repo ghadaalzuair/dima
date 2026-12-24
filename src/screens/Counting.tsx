@@ -4,7 +4,8 @@
 // instead, so scrolling never counts. A row of ten vessels shows the rhythm in tens for any target.
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from 'react';
-import { ar, parseCount, targetInWords, unitAfterTarget } from '../lib/arabic';
+import { flushSync } from 'react-dom';
+import { ar, glue, parseCount, unitAfterTarget } from '../lib/arabic';
 import { beat, milestoneStep } from '../lib/haptics';
 import { isDone, shownCount } from '../lib/model';
 import { useAppState, useStoreApi } from '../lib/useStore';
@@ -22,6 +23,7 @@ interface Props {
 const MIN_TAP_INTERVAL_MS = 45;
 /** A destructive confirm ignores taps for this long after it appears (no accidental double tap). */
 const CONFIRM_ARM_MS = 350;
+const ZWSP = String.fromCharCode(0x200b);
 
 /** Ten vessels (or one per count for targets up to 10); each holds an equal share of the target. */
 export function segments(target: number): { start: number; end: number }[] {
@@ -32,8 +34,11 @@ export function segments(target: number): { start: number; end: number }[] {
   }));
 }
 
+/** Letters only: harakat, Quranic annotation marks and tatweel do not take up a line. */
+export const stripMarks = (t: string) => t.replace(/[ً-ٰٟۖ-ۭـ]/g, '');
+
 function dhikrSize(text: string): 'l' | 'm' | 's' {
-  const n = text.replace(/[ً-ٰٟ]/g, '').length; // count letters, not vowel marks
+  const n = stripMarks(text).length;
   return n <= 60 ? 'l' : n <= 160 ? 'm' : 's';
 }
 
@@ -71,9 +76,21 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
   const [drop, setDrop] = useState(0); // bumps on every count to replay the drop
   const [announce, setAnnounce] = useState('');
   const lastTap = useRef(-Infinity);
-  const pointerCounted = useRef(-Infinity);
+  /** The current gesture already counted on finger-down; its click must not count again. */
+  const gesture = useRef<{ id: number; at: number; up: boolean } | null>(null);
+  const zoneRef = useRef<HTMLDivElement>(null);
+  const undoRef = useRef<HTMLButtonElement>(null);
 
   useWakeLock();
+
+  // The day never changes under the user's thumb: it rolls over when they leave this screen.
+  useEffect(() => {
+    store.holdRollover(true);
+    return () => store.holdRollover(false);
+  }, [store]);
+
+  /** Screen readers repeat a message only if its text changes: alternate an invisible mark. */
+  const say = useCallback((m: string) => setAnnounce((prev) => (prev === m ? m + ZWSP : m)), []);
 
   // An update never reloads the app in the middle of counting.
   useEffect(() => {
@@ -99,20 +116,26 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
     if (!e) return;
     if (shownCount(e) >= e.target) {
       beat('refuse');
-      setAnnounce('تمّ هذا الورد، ولم يُحتسب شيء.');
+      say('تمّ هذا الورد، ولم يُحتسب شيء.');
       return;
     }
     const next = store.increment(wirdId, 1);
     setDrop((d) => d + 1);
     if (next >= e.target) {
       beat('complete');
-      setAnnounce(`تمّ. ${e.name}`);
+      say(`تمّ. ${e.name}`);
     } else if (next % milestoneStep(e.target) === 0) {
       beat('milestone');
+      say(`${ar(next)} من ${ar(e.target)}`);
     } else {
       beat('tap');
     }
-  }, [editing, store, wirdId]);
+  }, [editing, store, wirdId, say]);
+
+  // Undo became unavailable while focused: keep focus on the counting surface, never on nothing.
+  useEffect(() => {
+    if (count === 0 && document.activeElement === undoRef.current) zoneRef.current?.focus();
+  });
 
   if (!entry) return <div className="counting layer" />;
 
@@ -126,20 +149,50 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
     .find((e) => !isDone(e));
 
   function undo() {
-    if (store.increment(wirdId, -1) !== count) setAnnounce('');
+    const n = store.increment(wirdId, -1);
+    say(`العدد ${ar(n)}`);
   }
 
   function onPointerDown(e: RPointerEvent) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !e.isPrimary) return; // a second finger or a pinch never counts
     const textEl = (e.target as HTMLElement).closest('.c-text');
-    if (textEl && textEl.scrollHeight > textEl.clientHeight + 2) return; // counted on click (not a scroll)
-    pointerCounted.current = performance.now();
+    if (textEl && textEl.scrollHeight > textEl.clientHeight + 2) {
+      gesture.current = null; // long text: this gesture counts on click, so a scroll never counts
+      return;
+    }
+    gesture.current = { id: e.pointerId, at: performance.now(), up: false };
     tap();
+  }
+  function onPointerUp(e: RPointerEvent) {
+    if (gesture.current?.id === e.pointerId) gesture.current.up = true;
+  }
+  /** The system took the touch (Android edge-back gesture, an alert): take back the count it made. */
+  function onPointerCancel(e: RPointerEvent) {
+    const g = gesture.current;
+    if (g && g.id === e.pointerId && !g.up && performance.now() - g.at < 600) {
+      const cur = store.entry(wirdId);
+      if (cur && shownCount(cur) > 0 && shownCount(cur) < cur.target) store.increment(wirdId, -1);
+    }
+    gesture.current = null;
   }
   function onClick() {
-    if (performance.now() - pointerCounted.current < 1000) return; // already counted on finger-down
+    if (gesture.current) {
+      gesture.current = null; // already counted on finger-down
+      return;
+    }
     tap();
   }
+  function openEntry() {
+    flushSync(() => setEditing(true));
+    // Focus inside the tap itself, or iOS will not raise the keyboard.
+    const input = document.querySelector<HTMLInputElement>('.cs-input');
+    input?.focus();
+    input?.select();
+  }
+
+  // When the recitation text already begins with the wird's name, the name above it would repeat it.
+  const plain = (t: string) => stripMarks(t).replace(/[^\p{L}\s]/gu, '').replace(/\s+/g, ' ').trim();
+  const showName = !!entry.text && !plain(entry.text).startsWith(plain(entry.name));
 
   return (
     <div className={done ? 'counting layer push is-done' : 'counting layer push'} role="main">
@@ -148,37 +201,35 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
           <ChevronBack />
           اليوم
         </button>
-        <span className="c-pos">
-          {ar(index + 1)} من {ar(entries.length)}
-        </span>
       </div>
 
       <div
+        ref={zoneRef}
         className="c-zone"
         role="button"
         tabIndex={0}
-        aria-label={`عُدّ مرّة، ${ar(count)} ${ofText}${done ? '، تمّ' : ''}`}
+        aria-label={`عُدّ مرّة، ${ar(count)} ${ofText}${done ? '، تمّ' : ''}، ${entry.name}`}
+        aria-describedby={entry.text ? 'c-text' : undefined}
         aria-disabled={done}
         onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onClick={onClick}
         onKeyDown={(e) => {
+          if (e.repeat) { e.preventDefault(); return; } // a held key does not keep counting
           if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowUp' || e.key === '+') { e.preventDefault(); tap(); }
           if (e.key === 'ArrowDown' || e.key === '-') { e.preventDefault(); undo(); }
         }}
       >
-        <div className="c-head">
-          <span className="c-eyebrow">
-            {entry.name}، {targetInWords(entry.unit, target, entry.customUnit)}
-          </span>
-        </div>
+        <div className="c-head">{showName && <span className="c-eyebrow">{entry.name}</span>}</div>
 
         <div className="c-text-wrap">
           {entry.text ? (
-            <p className={`c-text ${dhikrSize(entry.text)}`} lang="ar">
-              {entry.text}
+            <p id="c-text" className={`c-text ${dhikrSize(entry.text)}`} lang="ar">
+              {glue(entry.text)}
             </p>
           ) : (
-            <p className="c-text c-name-only">{entry.name}</p>
+            <p className={`c-text ${dhikrSize(entry.name)}`} lang="ar">{glue(entry.name)}</p>
           )}
         </div>
 
@@ -206,27 +257,26 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
         </div>
       </div>
 
-      {done && (
-        <div className="c-complete">
-          {nextWird ? (
-            <button className="btn btn-primary btn-block" onClick={() => onNext(nextWird.wirdId)}>
-              التالي: {nextWird.name}
-              <ChevronForward />
-            </button>
-          ) : (
-            <button className="btn btn-primary btn-block" onClick={onBack}>
-              أتممت أورادك اليوم
-            </button>
-          )}
-        </div>
-      )}
+      {/* Always present (hidden until done), so the recitation never jumps at the moment of «تمّ». */}
+      <div className="c-complete" style={done ? undefined : { visibility: 'hidden' }} aria-hidden={!done}>
+        {done && nextWird ? (
+          <button className="btn btn-quiet btn-block c-next" onClick={() => onNext(nextWird.wirdId)}>
+            التالي: {nextWird.name}
+            <ChevronForward />
+          </button>
+        ) : (
+          <button className="btn btn-quiet btn-block c-next" onClick={onBack} tabIndex={done ? 0 : -1}>
+            {done ? 'أتممت أورادك اليوم' : 'التالي'}
+          </button>
+        )}
+      </div>
 
       <div className="c-bar">
-        <button className="c-act" onClick={undo} disabled={count === 0}>
+        <button ref={undoRef} className="c-act" onClick={undo} disabled={count === 0}>
           <UndoIcon />
           تراجع
         </button>
-        <button className="c-act end" onClick={() => setEditing(true)}>
+        <button className="c-act end" onClick={openEntry}>
           <EditIcon />
           إدخال العدد
         </button>
@@ -242,7 +292,7 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
           onClose={() => setEditing(false)}
           onSet={(v) => {
             store.setCount(wirdId, v);
-            setAnnounce(v === 0 ? 'صُفّر العدد.' : v >= target ? `تمّ. ${entry.name}` : `العدد ${ar(v)}`);
+            say(v === 0 ? 'صُفّر العدد.' : v >= target ? `تمّ. ${entry.name}` : `العدد ${ar(v)}`);
             if (v >= target && count < target) beat('complete');
             setEditing(false);
           }}
@@ -259,6 +309,14 @@ function CountSheet({
   const [draft, setDraft] = useState(ar(count));
   const [confirmZero, setConfirmZero] = useState<number | null>(null); // time the confirm appeared
   const inputRef = useRef<HTMLInputElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  // The confirm replaces the focused form: focus the safe choice; back on the form, the number.
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!shown.current) { shown.current = true; return; }
+    if (confirmZero !== null) keepRef.current?.focus();
+    else inputRef.current?.focus();
+  }, [confirmZero]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -319,7 +377,7 @@ function CountSheet({
           <h2>تصفير العدد؟</h2>
           <p className="lede">يعود عدد اليوم من {ar(count)} إلى ٠. لا يتأثر ما سبق من أيام.</p>
           <div className="cs-confirm">
-            <button type="button" className="btn btn-quiet" onClick={() => setConfirmZero(null)}>
+            <button type="button" className="btn btn-quiet" ref={keepRef} onClick={() => setConfirmZero(null)}>
               إبقاء العدد
             </button>
             <button type="button" className="btn btn-danger" onClick={confirmReset}>

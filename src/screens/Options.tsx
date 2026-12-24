@@ -8,7 +8,11 @@ import { useAppState, useStoreApi } from '../lib/useStore';
 import { ChevronBack, Wordmark } from '../components/Icons';
 import { Sheet } from '../components/Sheet';
 
-async function saveFile(name: string, text: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
+/**
+ * Must be called straight from the tap, with nothing awaited before `navigator.share`:
+ * iOS allows the share sheet only inside the user's gesture.
+ */
+async function saveFile(name: string, text: string): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
   const file = new File([text], name, { type: 'application/json' });
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
   if (nav.canShare?.({ files: [file] }) && navigator.share) {
@@ -16,7 +20,9 @@ async function saveFile(name: string, text: string): Promise<'shared' | 'downloa
       await navigator.share({ files: [file], title: 'نسخة ديمة' });
       return 'shared';
     } catch (e) {
-      if ((e as DOMException)?.name === 'AbortError') return 'cancelled';
+      const n = (e as DOMException)?.name;
+      if (n === 'AbortError') return 'cancelled';
+      if (n === 'NotAllowedError') return 'failed';
     }
   }
   const url = URL.createObjectURL(file);
@@ -38,10 +44,13 @@ export function Options({ onBack }: { onBack: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function exportBackup() {
-    await store.flush();
-    const b = makeBackup({ wirds, days: days.values(), firstUse });
-    const r = await saveFile(backupFileName(today), JSON.stringify(b));
-    if (r !== 'cancelled') setMsg(`حُفظت نسخة فيها ${daysPhrase(Math.max(1, b.days.length))} من السجل.`);
+    // Built from what is on screen (the in-memory state is the source of every write).
+    const b = makeBackup({ wirds, days: days.values(), firstUse, prefs });
+    const name = backupFileName(today);
+    const r = await saveFile(name, JSON.stringify(b));
+    if (r === 'shared') setMsg(`حُفظت نسخة فيها ${daysPhrase(Math.max(1, b.days.length))} من السجل.`);
+    else if (r === 'downloaded') setMsg(`نُزّل الملف ${name}. تجده في التنزيلات أو في تطبيق الملفات.`);
+    else if (r === 'failed') setMsg('لم يُفتح الحفظ. اضغط «حفظ نسخة» مرة أخرى.');
   }
 
   async function pick(f: File | undefined) {
@@ -56,8 +65,12 @@ export function Options({ onBack }: { onBack: () => void }) {
     if (!pending) return;
     const b = pending;
     setPending(null);
-    await store.restore(b);
-    setMsg('استُعيدت النسخة.');
+    try {
+      await store.restore(b);
+      setMsg('استُعيدت النسخة.');
+    } catch {
+      setMsg('تعذّرت الاستعادة، ولم يتغيّر شيء على هذا الجهاز. أعد المحاولة.');
+    }
   }
 
   const activeCount = wirds.filter((w) => !w.archivedOn).length;
@@ -94,25 +107,26 @@ export function Options({ onBack }: { onBack: () => void }) {
           </section>
 
           <section className="o-sec">
-            <div className="o-line">
-              <h2 id="o-hap">الاهتزاز عند العدّ</h2>
-              <button
-                className="switch"
-                role="switch"
-                aria-labelledby="o-hap"
-                aria-checked={prefs.haptics}
-                onClick={() => store.setPrefs({ haptics: !prefs.haptics })}
-              />
-            </div>
-            <p className="o-hint">نبضة خفيفة مع كل عدّة، وأوضح عند كل عشر، ومميّزة عند التمام. يعمل حيث يدعمه الجهاز.</p>
+            <button
+              className="o-line o-switch"
+              role="switch"
+              aria-checked={prefs.haptics}
+              aria-labelledby="o-hap"
+              onClick={() => store.setPrefs({ haptics: !prefs.haptics })}
+            >
+              <span className="o-sw-label" id="o-hap">الاهتزاز عند العدّ</span>
+              <span className="o-sw-state" aria-hidden="true">{prefs.haptics ? 'يعمل' : 'متوقف'}</span>
+              <span className="switch" aria-hidden="true" />
+            </button>
+            <p className="o-hint">نبضة خفيفة مع كل عدّة، وأوضح عند كل عشر (أو كل ثلاث وثلاثين في التسبيح)، ومميّزة عند التمام. يعمل حيث يدعمه الجهاز.</p>
           </section>
 
           <section className="o-sec">
             <h2>نسخة احتياطية</h2>
             <p className="o-hint">
-              بياناتك محفوظة على هذا الجهاز فقط، ولا تُرسل إلى أي مكان. احفظ نسخة في ملفاتك لتنقلها إلى جهاز آخر أو تستعيدها عند الحاجة.
-              على آيفون لا يتشارك التطبيق المثبّت وسفاري البيانات، فاستخدم النسخة للنقل بينهما.
+              بياناتك على هذا الجهاز وحده، ولا تُرسل إلى أي مكان. احفظ نسخة في ملفاتك لتنقلها أو تستعيدها.
             </p>
+            <p className="o-hint">على آيفون: التطبيق على الشاشة الرئيسية وسفاري لا يتشاركان البيانات، فانقلها بنسخة.</p>
             <div className="o-acts">
               <button className="btn btn-quiet" onClick={exportBackup} disabled={activeCount === 0 && days.size === 0}>
                 حفظ نسخة

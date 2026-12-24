@@ -7,8 +7,13 @@ import { createPortal } from 'react-dom';
  */
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Read through a ref: a new onClose on every render must not re-run the effect (that would
+  // steal focus back to the opener and drop the keyboard whenever the store changes).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
+    const onClose = () => closeRef.current();
     const opener = document.activeElement as HTMLElement | null;
     const el = ref.current;
     const vv = window.visualViewport;
@@ -32,13 +37,18 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
       }
     };
     document.addEventListener('keydown', onKey);
+    // VoiceOver ignores aria-modal: make everything behind the sheet inert while it is open.
+    const host = el?.parentElement;
+    const behind = host ? [...host.children].filter((c) => c !== el && !c.classList.contains('sheet-scrim') && !c.hasAttribute('inert')) : [];
+    behind.forEach((c) => c.setAttribute('inert', ''));
     return () => {
+      behind.forEach((c) => c.removeAttribute('inert'));
       vv?.removeEventListener('resize', place);
       vv?.removeEventListener('scroll', place);
       document.removeEventListener('keydown', onKey);
       opener?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return createPortal(
     <>

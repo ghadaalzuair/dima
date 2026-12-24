@@ -34,8 +34,13 @@ export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
     req.onupgradeneeded = (ev) => migrate(req.result, ev.oldVersion);
     req.onsuccess = () => {
       const db = req.result;
-      // Another tab opened a newer version: close so its upgrade can proceed.
-      db.onversionchange = () => db.close();
+      // Another tab opened a newer version: close so its upgrade can proceed. A closed or dropped
+      // connection (WebKit can drop it while the app is suspended) must never be reused.
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      db.onclose = () => (dbPromise = null);
       resolve(db);
     };
     req.onerror = () => reject(req.error);
@@ -96,18 +101,32 @@ export interface WriteSet {
   days?: DayRecord[];
   firstUse?: string;
   prefs?: Prefs;
-  /** Restore from a backup: clear wirds and days first, in the same transaction. */
+  /** Restore from a backup: clear wirds, days and firstUse first, in the same transaction. */
   replace?: boolean;
+  /** Day records to remove (a day that stopped being "today" after the day-start setting moved back). */
+  deleteDays?: string[];
 }
 
 /** One atomic transaction: wird changes and the day records they affect are saved together. */
 export async function write(set: WriteSet): Promise<void> {
+  try {
+    await writeOnce(set);
+  } catch (err) {
+    // A stale connection fails every later write: drop it, open a fresh one and try once more.
+    dbPromise = null;
+    await writeOnce(set).catch(() => Promise.reject(err));
+  }
+}
+
+async function writeOnce(set: WriteSet): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(['wirds', 'days', 'meta'], 'readwrite');
   if (set.replace) {
     tx.objectStore('wirds').clear();
     tx.objectStore('days').clear();
+    if (!set.firstUse) tx.objectStore('meta').delete('firstUse' satisfies MetaKey);
   }
+  for (const d of set.deleteDays ?? []) tx.objectStore('days').delete(d);
   for (const w of set.wirds ?? []) tx.objectStore('wirds').put(w);
   for (const d of set.days ?? []) tx.objectStore('days').put(d);
   if (set.firstUse) tx.objectStore('meta').put(set.firstUse, 'firstUse' satisfies MetaKey);

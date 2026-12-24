@@ -128,10 +128,10 @@ export function Record() {
             })}
           </ul>
           {elapsed.length > 0 && (
-            <div className="legend">
-              <span><span className="day complete key" aria-hidden="true" />تامّ {ar(tally.complete)}</span>
-              <span><span className="day started key" aria-hidden="true"><span className="mist" /></span>بدأت فيه {ar(tally.started)}</span>
-              <span><span className="day none key" aria-hidden="true" />لا سجل {ar(tally.none)}</span>
+            <div className="legend" aria-hidden="true">
+              <span><span className="day complete key" />تامّ</span>
+              <span><span className="day started key"><span className="mist" /></span>بدأت فيه</span>
+              <span><span className="day none key" />لا سجل</span>
             </div>
           )}
         </div>
@@ -166,21 +166,11 @@ export function Record() {
         {stats.perWird.length > 0 && stats.tracked > 0 && (
           <section className="r-steady">
             <h2>آخر ثلاثين يومًا</h2>
-            <p className="sub">
-              أيام تامّة: {ar(stats.complete)} من {ar(stats.tracked)}
-            </p>
-            <ul className="strip" aria-hidden="true">
-              {stats.window.map((s) => {
-                const before = diffDays(s.date, firstUse ?? today) < 0;
-                const st = before ? 'future' : stateOf(s);
-                return <li key={s.date} className={`day ${st}${s.date === today ? ' today' : ''}`}>{st === 'started' && <span className="mist" />}</li>;
-              })}
-            </ul>
+            <p className="sub">عدد الأيام التي أتممت فيها كل ورد</p>
             <ul className="per">
               {stats.perWird.map((w) => (
                 <li key={w.wirdId}>
                   <span className="nmx">{w.name}</span>
-                  <span className="bar" aria-hidden="true"><span style={{ width: `${w.tracked ? (w.done / w.tracked) * 100 : 0}%` }} /></span>
                   <span className="q">{ar(w.done)} من {ar(w.tracked)}</span>
                 </li>
               ))}

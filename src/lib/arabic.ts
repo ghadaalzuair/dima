@@ -81,9 +81,10 @@ export function targetInWords(unit: Unit, target: number, customUnit?: string): 
 const COUNT_WORDS = ['لا شيء', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة'];
 const OF_WORDS = ['', 'واحد', 'اثنين', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة'];
 
-/** Record day detail: «اثنان من ستة», «تام» when complete. */
+/** Record day detail: «اثنان من ستة», «تامّ» when complete. */
 export function kOfNWords(k: number, n: number): string {
-  if (n > 0 && k >= n) return 'تام';
+  if (n > 0 && k >= n) return 'تامّ';
+  if (k === 0) return `لم يتمّ شيء من ${n <= 10 ? OF_WORDS[n] : ar(n)}`;
   const kw = k <= 10 ? COUNT_WORDS[k] : ar(k);
   const nw = n <= 10 ? OF_WORDS[n] : ar(n);
   return `${kw} من ${nw}`;
@@ -92,7 +93,7 @@ export function kOfNWords(k: number, n: number): string {
 /** «١٧ يومًا تامًا», «٥ أيام تامة», «يومان تامان», «يوم تام واحد». */
 export function completeDaysPhrase(k: number): string {
   const r = k % 100;
-  if (k === 0) return '٠ أيام تامة';
+  if (k === 0) return 'لا أيام تامة بعد';
   if (k === 1) return 'يوم تام واحد';
   if (k === 2) return 'يومان تامان';
   if ((k >= 3 && k <= 10) || (k > 100 && r >= 3 && r <= 10)) return `${ar(k)} أيام تامة`;
@@ -110,19 +111,24 @@ export function daysPhrase(k: number): string {
   return `${ar(k)} يوم`;
 }
 
-const ORDINAL_HUNDREDS = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
-
-/** «المئة الثانية» for the grid page indicator when a target exceeds 100 (open item 4). */
-export function hundredLabel(index: number): string {
-  return index < ORDINAL_HUNDREDS.length ? `المئة ${ORDINAL_HUNDREDS[index]}` : `المئة ${ar(index + 1)}`;
-}
-
 /** Today's quiet status line: «بقي ورد واحد», «بقي وردان», «بقيت ٤ أوراد», «بقي ١١ وردًا». */
 export function remainingPhrase(n: number): string {
   const r = n % 100;
-  if (n === 1) return 'بقي وردٌ واحد';
+  if (n === 1) return 'بقي ورد واحد';
   if (n === 2) return 'بقي وردان';
   if ((n >= 3 && n <= 10) || (n > 100 && r >= 3 && r <= 10)) return `بقيت ${ar(n)} أوراد`;
   if (r >= 11) return `بقي ${ar(n)} وردًا`;
   return `بقي ${ar(n)} ورد`;
+}
+
+/** Short words that must never end a line alone in a recitation («لَا» | «شَرِيكَ لَهُ»). */
+const PARTICLES = new Set(['لا', 'يا', 'من', 'في', 'على', 'إلى', 'عن', 'ما', 'لم', 'لن', 'قد', 'أن', 'إن', 'ثم', 'أو', 'بل', 'هو', 'له']);
+const MARKS = /[ً-ٰٟۖ-ۭـ]/g;
+const NBSP = String.fromCharCode(0xa0);
+
+/** Joins each short particle to the word after it with a no-break space, so a line never strands it. */
+export function glue(text: string): string {
+  // No regex lookbehind: it would not even parse on iOS before 16.4.
+  const parts = text.split(' ');
+  return parts.map((w, i) => (i < parts.length - 1 && w && PARTICLES.has(w.replace(MARKS, '')) ? w + NBSP : w + (i < parts.length - 1 ? ' ' : ''))).join('');
 }

@@ -57,14 +57,25 @@ export class Store {
     this.listeners.forEach((l) => l());
   }
 
-  private persist(set: db.WriteSet): Promise<void> {
-    this.queue = this.queue
-      .then(() => db.write(set))
-      .catch((err) => {
+  /** Queue one write. Resolves true once committed, false if it failed (the save notice shows). */
+  private persist(set: db.WriteSet): Promise<boolean> {
+    const result = this.queue.then(() => db.write(set)).then(
+      () => true,
+      (err) => {
         console.error('[dima] save failed', err);
         this.set({ saveError: true });
-      });
-    return this.queue;
+        return false;
+      },
+    );
+    this.queue = result.then(() => undefined);
+    return result;
+  }
+
+  /** While counting, the day does not change under the user's thumb; it rolls over on leaving. */
+  private held = false;
+  holdRollover(on: boolean): void {
+    this.held = on;
+    if (!on) this.rollover();
   }
 
   /** Resolves once every queued write has been committed. */
@@ -97,19 +108,48 @@ export class Store {
 
   setPrefs(patch: Partial<db.Prefs>): void {
     const prefs = { ...this.state.prefs, ...patch };
+    const was = this.state.today;
     setDayStartHour(prefs.dayStartHour);
+    const now = currentDayKey(this.clock());
+    if (now < was) {
+      // The day start moved later (e.g. 00:30 with "3 a.m." chosen): the record begun after midnight
+      // belongs to the day still running. Carry its counts back and remove it, so nothing is stranded
+      // on tomorrow and tomorrow starts clean.
+      const days = new Map(this.state.days);
+      const moved = days.get(was);
+      days.delete(was);
+      let rec = ensureDay(days.get(now), this.state.wirds, now) ?? days.get(now);
+      if (rec && moved) {
+        for (const e of moved.entries) {
+          const cur = rec.entries.find((x) => x.wirdId === e.wirdId);
+          if (cur && e.count > cur.count) rec = setEntryCount(rec, e.wirdId, e.count);
+        }
+      }
+      if (rec) days.set(now, rec);
+      this.set({ prefs, today: now, days });
+      void this.persist({ prefs, days: rec ? [rec] : [], deleteDays: [was] });
+      return;
+    }
     this.set({ prefs });
     void this.persist({ prefs });
     this.rollover();
   }
 
-  /** Replace everything with a backup's contents (one atomic write). */
-  restore(b: BackupFile): Promise<void> {
+  /**
+   * Replace everything with a backup's contents, in one atomic write. The screen changes only
+   * after the write has committed; on failure nothing changes and the promise rejects.
+   */
+  async restore(b: BackupFile): Promise<void> {
+    const prefs: db.Prefs = { ...this.state.prefs, ...(b.prefs ?? {}) };
+    const ok = await this.persist({ replace: true, wirds: b.wirds, days: b.days, firstUse: b.firstUse, prefs });
+    if (!ok) {
+      this.set({ saveError: false });
+      throw new Error('restore failed');
+    }
+    setDayStartHour(prefs.dayStartHour);
     const days = new Map(b.days.map((d) => [d.date, d] as const));
-    this.set({ wirds: b.wirds, days, firstUse: b.firstUse });
-    const done = this.persist({ replace: true, wirds: b.wirds, days: b.days, firstUse: b.firstUse });
+    this.set({ wirds: b.wirds, days, firstUse: b.firstUse, prefs, today: currentDayKey(this.clock()) });
     this.rollover(true);
-    return done;
   }
 
   /**
@@ -118,6 +158,7 @@ export class Store {
    * Days the app was not opened get no record at all (never artificial ones).
    */
   rollover(force = false): void {
+    if (this.held && !force && this.state.days.has(this.state.today)) return;
     const today = currentDayKey(this.clock());
     if (!force && today === this.state.today && this.state.days.has(today)) return;
     if (activeWirds(this.state.wirds).length === 0) {

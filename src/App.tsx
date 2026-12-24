@@ -65,7 +65,7 @@ function useNav() {
 }
 
 /** Rollover at the day boundary, and whenever the app comes back to the foreground. */
-function useDayRollover() {
+function useDayRollover(dayStartHour: number) {
   const store = useStoreApi();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -84,19 +84,17 @@ function useDayRollover() {
     };
     arm();
     const interval = setInterval(() => store.rollover(), 60_000); // timers can be throttled; this is the safety net
-    const unsub = store.subscribe(arm); // the day-start setting may have moved the boundary
     document.addEventListener('visibilitychange', check);
     window.addEventListener('focus', check);
     window.addEventListener('pageshow', check);
     return () => {
       clearTimeout(timer);
       clearInterval(interval);
-      unsub();
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('focus', check);
       window.removeEventListener('pageshow', check);
     };
-  }, [store]);
+  }, [store, dayStartHour]); // a new day-start setting moves the boundary: re-arm
 }
 
 function SaveNotice() {
@@ -130,7 +128,7 @@ function LoadError() {
 export function App() {
   const { stack, tab, setTab, push, replace, back } = useNav();
   const { loadError, prefs } = useAppState();
-  useDayRollover();
+  useDayRollover(prefs.dayStartHour);
 
   useEffect(() => setHapticsEnabled(prefs.haptics), [prefs.haptics]);
 
@@ -139,6 +137,35 @@ export function App() {
   useEffect(() => {
     hostRef.current?.toggleAttribute('inert', stack.length > 0);
   }, [stack.length]);
+
+  // Focus follows navigation: a new screen takes focus (the counting surface, else its back button);
+  // going back returns focus to whatever opened the screen.
+  const openers = useRef<(HTMLElement | null)[]>([]);
+  const top = stack.length ? stack[stack.length - 1] : null;
+  const topKey = top ? `${stack.length}-${top.kind}-${top.kind === 'count' ? top.id : ''}` : '';
+  const depth = useRef(0);
+  useEffect(() => {
+    const n = stack.length;
+    const was = depth.current;
+    depth.current = n;
+    if (n > was) {
+      openers.current.push(document.activeElement as HTMLElement | null);
+    } else if (n < was) {
+      let el: HTMLElement | null | undefined;
+      for (let i = n; i < was; i++) el = openers.current.pop();
+      if (el?.isConnected) {
+        el.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (n === 0) return;
+    const id = requestAnimationFrame(() => {
+      const layers = document.querySelectorAll<HTMLElement>('.layer');
+      const layer = layers[layers.length - 1];
+      (layer?.querySelector<HTMLElement>('.c-zone') ?? layer?.querySelector<HTMLElement>('.nav-back'))?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [topKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loadError) return <LoadError />;
 

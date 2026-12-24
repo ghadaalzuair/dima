@@ -107,3 +107,63 @@ describe('backup', () => {
     expect(parseBackup(JSON.stringify(neg)).ok).toBe(false);
   });
 });
+
+describe('round-2 fixes', () => {
+  it('restore without firstUse clears the old one, and restores prefs', async () => {
+    let s = await fresh();
+    s.addWird({ name: 'قديم', target: 5, unit: 'times' }); // sets firstUse
+    await s.flush();
+    const b = parseBackup(JSON.stringify({ kind: 'dima-backup', version: 1, wirds: [], days: [], prefs: { dayStartHour: 3, haptics: false } }));
+    if (!b.ok) throw new Error(b.error);
+    await s.restore(b.data);
+    expect(s.get().prefs).toEqual({ dayStartHour: 3, haptics: false });
+    s = await fresh();
+    expect(s.get().firstUse).toBeUndefined();
+    expect(s.get().wirds).toHaveLength(0);
+    expect(s.get().prefs.dayStartHour).toBe(3);
+  });
+
+  it('moving the day start later after midnight carries the counts back; nothing waits on tomorrow', async () => {
+    now = new Date(2026, 11, 2, 22, 0);
+    let s = await fresh();
+    const a = s.addWird({ name: 'أ', target: 10, unit: 'times' });
+    s.setCount(a.id, 2); // evening of the 2nd
+    now = new Date(2026, 11, 3, 0, 30);
+    s.rollover();
+    expect(s.get().today).toBe('2026-12-03');
+    s.setCount(a.id, 4); // after midnight, counted on the 3rd
+    s.setPrefs({ dayStartHour: 3 });
+    expect(s.get().today).toBe('2026-12-02');
+    expect(s.get().days.get('2026-12-02')!.entries[0].count).toBe(4);
+    expect(s.get().days.has('2026-12-03')).toBe(false);
+    await s.flush();
+    s = await fresh();
+    expect(s.get().days.has('2026-12-03')).toBe(false);
+    expect(s.get().days.get('2026-12-02')!.entries[0].count).toBe(4);
+  });
+
+  it('holds the day while counting and rolls over on release', async () => {
+    now = new Date(2026, 11, 2, 23, 59);
+    const s = await fresh();
+    const a = s.addWird({ name: 'أ', target: 100, unit: 'times' });
+    s.holdRollover(true);
+    s.increment(a.id, 1);
+    now = new Date(2026, 11, 3, 0, 1);
+    s.increment(a.id, 1);
+    expect(s.get().today).toBe('2026-12-02');
+    expect(s.get().days.get('2026-12-02')!.entries[0].count).toBe(2);
+    s.holdRollover(false);
+    expect(s.get().today).toBe('2026-12-03');
+    await s.flush();
+  });
+
+  it('backup parse: rejects duplicates, fractions and huge targets; drops unknown fields', () => {
+    const w = { id: 'x', name: 'x', target: 5, unit: 'times', order: 1, createdOn: '2026-12-01' };
+    const ok = (o: object) => parseBackup(JSON.stringify({ kind: 'dima-backup', version: 1, days: [], ...o })).ok;
+    expect(ok({ wirds: [w, w] })).toBe(false);
+    expect(ok({ wirds: [{ ...w, target: 10_000_000 }] })).toBe(false);
+    expect(ok({ wirds: [w], days: [{ date: '2026-12-01', entries: [{ wirdId: 'x', name: 'x', target: 5, unit: 'times', order: 1, count: 1.5 }] }] })).toBe(false);
+    const r = parseBackup(JSON.stringify({ kind: 'dima-backup', version: 1, days: [], wirds: [{ ...w, evil: '<script>' }] }));
+    expect(r.ok && 'evil' in r.data.wirds[0]).toBe(false);
+  });
+});

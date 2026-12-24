@@ -38,6 +38,16 @@ export function WirdForm({ wirdId, onClose }: Props) {
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const closing = useRef(false);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const deleteBtnRef = useRef<HTMLButtonElement>(null);
+
+  // The confirm replaces the button that had focus: bring it into view and focus the safe choice.
+  useEffect(() => {
+    if (confirmDelete === null) return;
+    const box = confirmRef.current;
+    box?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    box?.querySelector<HTMLButtonElement>('[data-safe]')?.focus({ preventScroll: true });
+  }, [confirmDelete]);
 
   const close = () => {
     if (closing.current) return; // never pop the screen twice
@@ -189,14 +199,14 @@ export function WirdForm({ wirdId, onClose }: Props) {
           {existing && (
             <div className="danger-zone">
               {confirmDelete === null ? (
-                <button type="button" className="text-btn danger" onClick={() => setConfirmDelete(performance.now())}>
+                <button type="button" ref={deleteBtnRef} className="text-btn danger" onClick={() => setConfirmDelete(performance.now())}>
                   حذف الورد
                 </button>
               ) : (
-                <div className="confirm-box" role="alertdialog" aria-label="تأكيد الحذف">
+                <div className="confirm-box" role="alertdialog" aria-label="تأكيد الحذف" ref={confirmRef}>
                   <p>يُحذف من اليوم وما بعده، ويبقى ما سبق في السجل كما هو.</p>
                   <div className="acts">
-                    <button type="button" className="btn btn-quiet" onClick={() => setConfirmDelete(null)}>
+                    <button type="button" className="btn btn-quiet" data-safe onClick={() => { setConfirmDelete(null); requestAnimationFrame(() => deleteBtnRef.current?.focus()); }}>
                       إبقاء
                     </button>
                     <button type="button" className="btn btn-danger" onClick={remove}>

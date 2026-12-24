@@ -57,8 +57,7 @@ test('create, count, undo, manual entry, zero confirm, reset, complete, next, pe
   await expect(page.getByRole('button', { name: /^ورد القرآن، ٠ من ٤ صفحات/ })).toBeVisible();
 
   await page.getByRole('button', { name: /^الاستغفار،/ }).click();
-  await expect(page.getByText('الاستغفار، مئة مرة')).toBeVisible();
-  await expect(page.getByText('١ من ٣')).toBeVisible();
+  await expect(page.locator('.c-eyebrow')).toHaveText('الاستغفار');
   await tap(page, 5);
   await expectCount(page, '٥');
   await expect(page.locator('.c-cell.active .water')).toHaveCount(1);
@@ -111,7 +110,8 @@ test('create, count, undo, manual entry, zero confirm, reset, complete, next, pe
   await tap(page);
   await expect(page.locator('.c-done-word')).toHaveText('تمّ');
   await page.getByRole('button', { name: /^التالي: الاستغفار/ }).click();
-  await expect(page.getByText('الاستغفار، مئة مرة')).toBeVisible();
+  await expect(page.locator('.c-eyebrow')).toHaveText('الاستغفار');
+  await expect(page.locator('.c-zone')).toBeFocused();
   await back(page);
   await expect(page.getByRole('button', { name: 'أذكار الصباح، تمّ' })).toBeVisible();
   await expect(page.getByText('بقي وردان')).toBeVisible();
@@ -171,7 +171,14 @@ test('record reads real data; future days are inert', async ({ page }) => {
   await expect(page.getByText('الأربعاء ٢٢ جمادى الآخرة، اليوم').first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^الخميس ٢٣ جمادى الآخرة$/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'الشهر التالي' })).toBeDisabled();
-  await expect(page.getByText('أيام تامّة: ١ من ١')).toBeVisible();
+  await expect(page.locator('.per .q')).toHaveText(['١ من ١']);
+  // 1 Jumada al-Akhirah 1448 is a Wednesday: four leading blanks (Sat…Tue) hold their columns.
+  const blanks = page.locator('.cal:not(.heads) li.blank');
+  await expect(blanks).toHaveCount(4);
+  expect((await blanks.first().boundingBox())!.width).toBeGreaterThan(20);
+  const head = await page.locator('.cal.heads span').nth(4).boundingBox();
+  const day1 = await page.getByRole('button', { name: /^الأربعاء ١ جمادى الآخرة/ }).boundingBox();
+  expect(Math.abs(head!.x + head!.width / 2 - (day1!.x + day1!.width / 2))).toBeLessThan(4);
   await expect(page.locator('.r-detail .q')).toHaveText(['١ من ١']);
   // Android/browser back from السجل returns to اليوم.
   await page.goBack();

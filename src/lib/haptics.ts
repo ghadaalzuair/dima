@@ -47,7 +47,7 @@ export type Beat = 'tap' | 'milestone' | 'complete' | 'refuse';
  * refuse    — a tap after completion: nothing was counted
  */
 export function beat(kind: Beat): void {
-  if (kind === 'tap') play(12);
+  if (kind === 'tap') play(20); // shorter pulses are below what many Android motors render
   else if (kind === 'milestone') play(28);
   else if (kind === 'complete') play([18, 60, 34]);
   else play([8, 40, 8]);

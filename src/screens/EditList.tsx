@@ -1,7 +1,7 @@
 // «ترتيب وتعديل» — the active wirds: open one to edit or delete it, or move it up / down.
 
 import { activeWirds } from '../lib/model';
-import { targetInWords } from '../lib/arabic';
+import { stripMarks, targetInWords } from '../lib/arabic';
 import { useAppState, useStoreApi } from '../lib/useStore';
 import { ChevronBack, ChevronDown, ChevronUp, PlusIcon } from '../components/Icons';
 
@@ -34,7 +34,7 @@ export function EditList({ onBack, onOpen, onAdd }: Props) {
             {list.map((w, i) => (
               <li key={w.id} className="e-row">
                 <button className="e-open" onClick={() => onOpen(w.id)} aria-label={`تعديل ${w.name}`}>
-                  <span className="e-nm">{w.name}</span>
+                  <span className="e-nm">{stripMarks(w.name)}</span>
                   <span className="e-mt">{targetInWords(w.unit, w.target, w.customUnit)}{w.meta ? `، ${w.meta}` : ''}</span>
                 </button>
                 <button className="icon-btn" aria-label={`نقل ${w.name} إلى أعلى`} disabled={i === 0} onClick={() => store.move(w.id, -1)}>

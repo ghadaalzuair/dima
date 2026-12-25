@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { msUntilNextMidnight } from './lib/dates';
 import { setHapticsEnabled } from './lib/haptics';
+import { isDone } from './lib/model';
+import { pushSupport, syncPush } from './lib/push';
 import { useAppState, useStoreApi } from './lib/useStore';
 import { TabBar, type Tab } from './components/TabBar';
 import { Today } from './screens/Today';
@@ -97,6 +99,27 @@ function useDayRollover(dayStartHour: number) {
   }, [store, dayStartHour]); // a new day-start setting moves the boundary: re-arm
 }
 
+/** Tells the reminder server when today becomes complete (or stops being), and when its settings change. */
+function useReminderSync() {
+  const store = useStoreApi();
+  const { ready, prefs, today, days } = useAppState();
+  const entries = days.get(today)?.entries ?? [];
+  const done = entries.length > 0 && entries.every(isDone);
+  useEffect(() => {
+    if (!ready || !prefs.nudgeOn) return;
+    // The permission was withdrawn in the phone's settings: show the switch as it really is.
+    if (pushSupport() !== 'ok') { store.setPrefs({ nudgeOn: false }); return; }
+    const send = () => {
+      syncPush(prefs, { today, done })
+        .then((has) => { if (!has) store.setPrefs({ nudgeOn: false }); })
+        .catch(() => {}); // offline: sent again on reconnect or at the next change
+    };
+    const id = setTimeout(send, 600); // quick undo / redo at the last count sends once
+    window.addEventListener('online', send);
+    return () => { clearTimeout(id); window.removeEventListener('online', send); };
+  }, [ready, prefs.nudgeOn, prefs.nudgeTime, prefs.dayStartHour, today, done]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function SaveNotice() {
   const store = useStoreApi();
   const { saveError } = useAppState();
@@ -129,6 +152,7 @@ export function App() {
   const { stack, tab, setTab, push, replace, back } = useNav();
   const { loadError, prefs, ready } = useAppState();
   useDayRollover(prefs.dayStartHour);
+  useReminderSync();
 
   useEffect(() => setHapticsEnabled(prefs.haptics), [prefs.haptics]);
 

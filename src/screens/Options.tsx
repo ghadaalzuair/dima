@@ -4,7 +4,8 @@
 import { useRef, useState } from 'react';
 import { ar, daysPhrase } from '../lib/arabic';
 import { backupFileName, makeBackup, parseBackup, type BackupFile } from '../lib/backup';
-import { reminderHref, roundQuarter, timeLabel } from '../lib/reminder';
+import { isDone } from '../lib/model';
+import { disablePush, enablePush, pushSupport, roundQuarter, testPush, timeLabel } from '../lib/push';
 import { useAppState, useStoreApi } from '../lib/useStore';
 import { ChevronBack, Wordmark } from '../components/Icons';
 import { Sheet } from '../components/Sheet';
@@ -35,6 +36,83 @@ async function saveFile(name: string, text: string): Promise<'shared' | 'downloa
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   return 'downloaded';
+}
+
+/** التذكير: one switch, one time. It arrives only when something is left, and names it. */
+function Reminder() {
+  const store = useStoreApi();
+  const { prefs, today, days } = useAppState();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const support = pushSupport();
+  const entries = days.get(today)?.entries ?? [];
+  const day = { today, done: entries.length > 0 && entries.every(isDone) };
+
+  async function toggle() {
+    if (busy) return;
+    setBusy(true);
+    setMsg('');
+    try {
+      if (prefs.nudgeOn) {
+        store.setPrefs({ nudgeOn: false });
+        await disablePush();
+      } else if ((await enablePush(prefs, day)) === 'on') {
+        store.setPrefs({ nudgeOn: true });
+      } else {
+        setMsg('لم يُسمح بالإشعارات. اسمح بها من إعدادات الجوال، ثم الإشعارات، ثم ديمة.');
+      }
+    } catch {
+      setMsg('تعذّر الاتصال. تأكد من الإنترنت ثم أعد المحاولة.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function test() {
+    if (busy) return;
+    setBusy(true);
+    setMsg('');
+    try {
+      await testPush();
+      setMsg('أُرسل تنبيه تجريبي. يصلك خلال ثوانٍ.');
+    } catch {
+      setMsg('تعذّر إرسال التنبيه التجريبي. أعد المحاولة بعد قليل.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="o-sec">
+      <button className="o-line o-switch" role="switch" aria-checked={prefs.nudgeOn} aria-labelledby="o-nudge" disabled={support !== 'ok' || busy} onClick={() => void toggle()}>
+        <span className="o-sw-label" id="o-nudge">ذكّرني بما لم أتمّه</span>
+        <span className="o-sw-state" aria-hidden="true">{prefs.nudgeOn ? 'يعمل' : 'متوقف'}</span>
+        <span className="switch" aria-hidden="true" />
+      </button>
+      {support === 'install' && <p className="o-hint">التنبيهات تعمل من التطبيق على الشاشة الرئيسية. أضف ديمة إليها أولًا.</p>}
+      {support === 'denied' && <p className="o-hint">إشعارات ديمة موقفة. فعّلها من إعدادات الجوال، ثم الإشعارات، ثم ديمة.</p>}
+      {support === 'unsupported' && <p className="o-hint">هذا المتصفح لا يدعم التنبيهات.</p>}
+      {support === 'ok' && !prefs.nudgeOn && <p className="o-hint">تنبيه قبل نهاية يومك باسم ما بقي من أورادك. إن أتممتها لا يصلك شيء.</p>}
+      {prefs.nudgeOn && (
+        <>
+          <div className="field o-time">
+            <label htmlFor="o-time">وقت التنبيه</label>
+            <input
+              id="o-time"
+              className="input"
+              type="time"
+              step={900}
+              value={prefs.nudgeTime}
+              onChange={(e) => e.target.value && store.setPrefs({ nudgeTime: roundQuarter(e.target.value) })}
+            />
+          </div>
+          <p className="o-hint">يصلك {timeLabel(prefs.nudgeTime)} إن بقي من أورادك شيء. إن أتممتها لا يصلك شيء.</p>
+          <button className="text-btn" disabled={busy} onClick={() => void test()}>جرّب التنبيه الآن</button>
+        </>
+      )}
+      {msg && <p className="o-msg" role="status">{msg}</p>}
+    </section>
+  );
 }
 
 export function Options({ onBack }: { onBack: () => void }) {
@@ -116,28 +194,9 @@ export function Options({ onBack }: { onBack: () => void }) {
                 </button>
               ))}
             </div>
-            <p className="o-hint">شاشة العدّ كحلية دائمًا، في المظهرين.</p>
           </section>
 
-          <section className="o-sec">
-            <h2>تذكير يومي</h2>
-            <p className="o-hint">يُضاف إلى تقويم جوالك تنبيهًا يتكرر كل يوم، فيصلك حتى والتطبيق مغلق. لا يُرسل شيء إلى أي مكان.</p>
-            <div className="field o-time">
-              <label htmlFor="o-time">الوقت</label>
-              <input
-                id="o-time"
-                className="input"
-                type="time"
-                step={900}
-                value={prefs.reminderTime}
-                onChange={(e) => e.target.value && store.setPrefs({ reminderTime: roundQuarter(e.target.value) })}
-              />
-            </div>
-            <a className="btn btn-quiet o-rem" href={reminderHref(prefs.reminderTime)} target="_blank" rel="noopener">
-              أضف تذكير {timeLabel(prefs.reminderTime)} إلى التقويم
-            </a>
-            <p className="o-hint">لتذكير آخر، كالمساء، غيّر الوقت وأضفه مرة ثانية. لإيقاف التذكير احذفه من تطبيق التقويم.</p>
-          </section>
+          <Reminder />
 
           <section className="o-sec">
             <button
@@ -157,7 +216,7 @@ export function Options({ onBack }: { onBack: () => void }) {
           <section className="o-sec">
             <h2>نسخة احتياطية</h2>
             <p className="o-hint">
-              بياناتك على هذا الجهاز وحده، ولا تُرسل إلى أي مكان. احفظ نسخة في ملفاتك لتنقلها أو تستعيدها.
+              أورادك وسجلّك على هذا الجهاز وحده. احفظ نسخة في ملفاتك لتنقلها أو تستعيدها.
             </p>
             <p className="o-hint">على آيفون: التطبيق على الشاشة الرئيسية وسفاري لا يتشاركان البيانات، فانقلها بنسخة.</p>
             <div className="o-acts">

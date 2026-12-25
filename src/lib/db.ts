@@ -1,4 +1,5 @@
-// IndexedDB persistence. All personal data stays on this device; nothing is ever sent anywhere.
+// IndexedDB persistence. Wirds, counts and the record stay on this device (see push.ts for the one thing the
+// optional reminder sends: a push address, a time, and whether today is complete).
 //
 // Versioning: bump DB_VERSION and add a step to `migrate` for every schema change.
 // Steps are additive and run in order, so an update never clears existing data.
@@ -14,13 +15,15 @@ type MetaKey = 'firstUse' | 'schema' | 'prefs';
 export interface Prefs {
   dayStartHour: 0 | 3;
   haptics: boolean;
-  /** Last time chosen for a calendar reminder, "HH:MM" (the reminder itself lives in the phone's calendar). */
-  reminderTime: string;
+  /** التذكير: a notification at this time, only if today's wirds are not complete. */
+  nudgeOn: boolean;
+  /** "HH:MM", on a quarter hour. */
+  nudgeTime: string;
   /** المظهر: dark (default), light, or follow the phone. */
   theme: Theme;
 }
 export type Theme = 'dark' | 'light' | 'system';
-export const DEFAULT_PREFS: Prefs = { dayStartHour: 0, haptics: true, reminderTime: '08:00', theme: 'dark' };
+export const DEFAULT_PREFS: Prefs = { dayStartHour: 0, haptics: true, nudgeOn: false, nudgeTime: '21:00', theme: 'dark' };
 
 function migrate(db: IDBDatabase, oldVersion: number): void {
   if (oldVersion < 1) {

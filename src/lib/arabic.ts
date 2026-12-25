@@ -128,9 +128,12 @@ export function remainingPhrase(n: number): string {
   return `بقي ${ar(n)} ورد`;
 }
 
+const MARKS = /[ً-ٰٟۖ-ۭـ]/g;
+/** Letters only: harakat, Quranic annotation marks and tatweel removed (lists stay clean, and lengths compare). */
+export const stripMarks = (t: string) => t.replace(MARKS, '');
+
 /** Short words that must never end a line alone in a recitation («لَا» | «شَرِيكَ لَهُ»). */
 const PARTICLES = new Set(['لا', 'يا', 'من', 'في', 'على', 'إلى', 'عن', 'ما', 'لم', 'لن', 'قد', 'أن', 'إن', 'ثم', 'أو', 'بل', 'هو', 'له']);
-const MARKS = /[ً-ٰٟۖ-ۭـ]/g;
 const NBSP = String.fromCharCode(0xa0);
 
 /** Joins each short particle to the word after it with a no-break space, so a line never strands it. */

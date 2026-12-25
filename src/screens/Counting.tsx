@@ -3,9 +3,9 @@
 // for an immediate response; the scrollable text area (very long recitations) counts on release
 // instead, so scrolling never counts. A row of ten vessels shows the rhythm in tens for any target.
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { ar, glue, hundredLabel, parseCount, unitAfterTarget } from '../lib/arabic';
+import { ar, glue, hundredLabel, parseCount, stripMarks, unitAfterTarget } from '../lib/arabic';
 import { beat, milestoneStep } from '../lib/haptics';
 import { isDone, shownCount } from '../lib/model';
 import { useAppState, useStoreApi } from '../lib/useStore';
@@ -33,9 +33,6 @@ export function segments(target: number): { start: number; end: number }[] {
     end: Math.floor(((i + 1) * target) / n),
   }));
 }
-
-/** Letters only: harakat, Quranic annotation marks and tatweel do not take up a line. */
-export const stripMarks = (t: string) => t.replace(/[ً-ٰٟۖ-ۭـ]/g, '');
 
 function dhikrSize(text: string): 'l' | 'm' | 's' {
   const n = stripMarks(text).length;
@@ -137,6 +134,24 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
     if (count === 0 && document.activeElement === undoRef.current) zoneRef.current?.focus();
   });
 
+  // Only a dhikr that does not fit above the full-size grid gets the compact layout (small grid, number beside it).
+  const recitation = entry ? entry.text ?? entry.name : '';
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const text = zoneRef.current?.querySelector('.c-text');
+      const root = zoneRef.current?.parentElement;
+      if (!text || !root) return;
+      root.classList.remove('long');
+      const over = text.scrollHeight > text.clientHeight + 2;
+      root.classList.toggle('long', over);
+      setLong(over);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [recitation, target]);
+
   if (!entry) return <div className="counting layer" />;
 
   const unitWord = unitAfterTarget(entry.unit, target, entry.customUnit);
@@ -195,9 +210,10 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
   // When the recitation text already begins with the wird's name, the name above it would repeat it.
   const plain = (t: string) => stripMarks(t).replace(/[^\p{L}\s]/gu, '').replace(/\s+/g, ' ').trim();
   const showName = !!entry.text && !plain(entry.text).startsWith(plain(entry.name));
+  const size = dhikrSize(recitation);
 
   return (
-    <div className={done ? 'counting layer push is-done' : 'counting layer push'} role="main">
+    <div className={`counting layer push${done ? ' is-done' : ''}${long ? ' long' : ''}`} role="main">
       <div className="nav">
         <button className="nav-back" onClick={onBack}>
           <ChevronBack />
@@ -226,13 +242,7 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
         <div className="c-head">{showName && <span className="c-eyebrow">{entry.name}</span>}</div>
 
         <div className="c-text-wrap">
-          {entry.text ? (
-            <p id="c-text" className={`c-text ${dhikrSize(entry.text)}`} lang="ar">
-              {glue(entry.text)}
-            </p>
-          ) : (
-            <p className={`c-text ${dhikrSize(entry.name)}`} lang="ar">{glue(entry.name)}</p>
-          )}
+          <p id="c-text" className={`c-text ${size}`} lang="ar">{glue(recitation)}</p>
         </div>
 
         <div className="c-stage" aria-hidden="true">
@@ -262,7 +272,7 @@ export function Counting({ wirdId, onBack, onNext }: Props) {
       <div className="c-complete" style={done ? undefined : { visibility: 'hidden' }} aria-hidden={!done}>
         {done && nextWird ? (
           <button className="btn btn-quiet btn-block c-next" onClick={() => onNext(nextWird.wirdId)}>
-            التالي: {nextWird.name}
+            <span>التالي: {stripMarks(nextWird.name)}</span>
             <ChevronForward />
           </button>
         ) : (

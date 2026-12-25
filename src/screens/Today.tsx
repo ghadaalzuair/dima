@@ -1,4 +1,4 @@
-import { ar, remainingPhrase, unitAfterTarget } from '../lib/arabic';
+import { ar, remainingPhrase, stripMarks, unitAfterTarget } from '../lib/arabic';
 import { gregorianLong, hijriDayMonth, weekdayName } from '../lib/dates';
 import { isDone, shownCount, type DayEntry } from '../lib/model';
 import { useAppState } from '../lib/useStore';
@@ -64,7 +64,7 @@ export function Today({ onCount, onAdd, onEdit, onOptions }: Props) {
                 >
                   <Vessel count={c} target={e.target} />
                   <span className="t-tx">
-                    <span className="t-nm">{e.name}</span>
+                    <span className="t-nm">{stripMarks(e.name)}</span>
                     {e.meta && <span className="t-mt">{e.meta}</span>}
                   </span>
                   <span className={c === 0 ? 't-ct zero' : 't-ct'}>
@@ -83,7 +83,7 @@ export function Today({ onCount, onAdd, onEdit, onOptions }: Props) {
               <button key={e.wirdId} className="t-row done" onClick={() => onCount(e.wirdId)} aria-label={`${e.name}، تمّ`}>
                 <Vessel count={e.target} target={e.target} />
                 <span className="t-tx">
-                  <span className="t-nm">{e.name}</span>
+                  <span className="t-nm">{stripMarks(e.name)}</span>
                 </span>
               </button>
             ))}

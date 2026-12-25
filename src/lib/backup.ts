@@ -87,7 +87,8 @@ export function parseBackup(text: string): ParseResult {
     if (p.dayStartHour === 0 || p.dayStartHour === 3) prefs.dayStartHour = p.dayStartHour;
     if (typeof p.haptics === 'boolean') prefs.haptics = p.haptics;
     if (p.theme === 'dark' || p.theme === 'light' || p.theme === 'system') prefs.theme = p.theme;
-    if (typeof p.reminderTime === 'string' && /^\d{2}:\d{2}$/.test(p.reminderTime)) prefs.reminderTime = p.reminderTime;
+    // Not nudgeOn: permission and the push address belong to one device, so it is switched on there.
+    if (typeof p.nudgeTime === 'string' && /^([01]\d|2[0-3]):(00|15|30|45)$/.test(p.nudgeTime)) prefs.nudgeTime = p.nudgeTime;
   }
   // Rebuilt field by field: nothing unknown from a file is ever written into the database.
   const opt = (v: unknown) => (typeof v === 'string' ? v : undefined);

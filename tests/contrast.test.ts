@@ -37,7 +37,7 @@ describe('WCAG contrast of the design tokens', () => {
 });
 
 describe('WCAG contrast of the light theme', () => {
-  const block = css.slice(css.indexOf(":root[data-theme='light'] {"), css.indexOf(':root[data-theme=\'light\'] .counting'));
+  const block = css.slice(css.indexOf(":root[data-theme='light'] {"));
   const light = (name: string): string => {
     const m = block.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6});`));
     if (!m) throw new Error(`light token --${name} not found`);

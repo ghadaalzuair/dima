@@ -29,9 +29,17 @@
 .c-stage { flex: none; padding: var(--s-2) 0 var(--s-5); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); }
 .c-num { display: flex; align-items: baseline; gap: 10px; min-height: 4.5rem; } /* the number, then «من ١٠٠» beside it */
 .c-num.done .c-done-word { line-height: 1; }
+.counting .digits > span { width: auto; } /* natural spacing: fixed cells pulled the digits apart */
 .c-n { font: var(--t-counter); color: var(--fg); }
 .c-done-word { font: var(--t-counter); font-size: 2.75rem; color: var(--accent); }
 .c-of { font: var(--t-body); color: var(--fg-subtle); }
+
+/* A long dhikr needs the room: the grid shrinks and the number moves beside it, so the text shows whole. */
+.counting.long .c-stage { display: grid; grid-template-columns: minmax(0, 46%) 1fr; column-gap: var(--s-6); align-items: end; }
+.counting.long .c-grid { grid-column: 1; grid-row: 1 / span 2; max-width: none; gap: 6px; --grid-gap: 2px; }
+.counting.long .c-page { grid-column: 2; grid-row: 1; align-self: start; }
+.counting.long .c-num { grid-column: 2; grid-row: 2; flex-direction: column; align-items: flex-start; gap: var(--s-1); min-height: 0; }
+.counting.long .c-n, .counting.long .c-done-word { font: var(--t-counter); font-size: 2.75rem; }
 
 /* The counting grid (original design): 10 columns, two blocks of fifty, one square per count. */
 .c-page { align-self: stretch; font: var(--t-secondary); color: var(--fg-subtle); }
@@ -49,6 +57,8 @@
 
 .c-complete { flex: none; padding: 0 var(--gutter) var(--s-4); }
 .is-done .c-complete { animation: rise var(--d-slow) var(--ease); }
+.c-next > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-next svg { flex: none; }
 .c-next { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* Undo sits apart from the counting zone (a drifting thumb never undoes by accident). */

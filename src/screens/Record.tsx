@@ -3,7 +3,7 @@
 // complete (full vessel), started (a band of water), or nothing — never a score of misses.
 
 import { useMemo, useRef, useState } from 'react';
-import { ar, completeDaysPhrase, daysPhrase, kOfNWords, unitAfterTarget } from '../lib/arabic';
+import { ar, completeDaysPhrase, daysPhrase, kOfNWords, stripMarks, unitAfterTarget } from '../lib/arabic';
 import {
   diffDays, fromKey, GREGORIAN_MONTHS, hijri, hijriMonthOf, HIJRI_MONTHS, nextHijriMonth, prevHijriMonth, satColumn,
   WEEK_HEADS, weekdayName, type DayKey, type HijriMonth,
@@ -168,7 +168,7 @@ export function Record() {
                 return (
                   <li key={e.wirdId} className={isDone(e) ? 'item done' : 'item'}>
                     <Vessel size={16} count={c} target={e.target} />
-                    <span className="nmx">{e.name}</span>
+                    <span className="nmx">{stripMarks(e.name)}</span>
                     <span className="q">{ar(c)} من {ar(e.target)}{unit ? ' ' + unit : ''}</span>
                   </li>
                 );
@@ -202,7 +202,7 @@ export function Record() {
               <ul className="per">
                 {stats.perWird.map((pw) => (
                   <li key={pw.wirdId}>
-                    <span className="nmx">{pw.name}</span>
+                    <span className="nmx">{stripMarks(pw.name)}</span>
                     <span className="q">{ar(pw.done)} من {ar(pw.tracked)}</span>
                   </li>
                 ))}

@@ -1,5 +1,5 @@
-// Add / edit a wird. Only a name and a daily number are required; everything else is optional
-// and has no length limit. The dhikr field is set in the recitation face, so it previews as it will read.
+// Add / edit a wird: a name (the dhikr itself, of any length), a daily number and its unit. Nothing else is asked.
+// Wirds saved by earlier versions may hold a time or a separate dhikr text: those stay editable on that wird only.
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ar, UNITS, type Unit } from '../lib/arabic';
@@ -36,7 +36,7 @@ export function WirdForm({ wirdId, onClose }: Props) {
   }));
   const [errors, setErrors] = useState<DraftErrors>({});
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLTextAreaElement | null>(null);
   const closing = useRef(false);
   const confirmRef = useRef<HTMLDivElement>(null);
   const deleteBtnRef = useRef<HTMLButtonElement>(null);
@@ -109,15 +109,21 @@ export function WirdForm({ wirdId, onClose }: Props) {
           <div className="form">
             <div className="field" data-invalid={!!errors.name}>
               <label htmlFor="f-name">الاسم</label>
-              <input
+              <textarea
                 id="f-name"
                 className="input"
-                ref={nameRef}
+                rows={1}
+                ref={(el) => { nameRef.current = el; grow(el); }}
                 value={draft.name}
-                placeholder="مثل: الاستغفار"
+                placeholder="مثل: أستغفر الله وأتوب إليه"
                 autoComplete="off"
                 enterKeyHint="next"
-                onChange={(e) => set('name', e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                  e.preventDefault(); // a name is one line of text, however long
+                  document.getElementById('f-target')?.focus();
+                }}
+                onChange={(e) => set('name', e.target.value.replace(/\n+/g, ' '))}
               />
               {errors.name && <span className="err" role="alert">{errors.name}</span>}
             </div>
@@ -168,7 +174,7 @@ export function WirdForm({ wirdId, onClose }: Props) {
               </div>
             )}
 
-            <div className="field">
+            {existing?.meta && <div className="field">
               <label htmlFor="f-meta">الوقت <span className="opt">اختياري</span></label>
               <input
                 id="f-meta"
@@ -178,9 +184,9 @@ export function WirdForm({ wirdId, onClose }: Props) {
                 autoComplete="off"
                 onChange={(e) => set('meta', e.target.value)}
               />
-            </div>
+            </div>}
 
-            <div className="field">
+            {existing?.text && <div className="field">
               <label htmlFor="f-text">نص الذكر <span className="opt">اختياري</span></label>
               <textarea
                 id="f-text"
@@ -193,7 +199,7 @@ export function WirdForm({ wirdId, onClose }: Props) {
                 placeholder="يظهر أثناء العدّ بخطٍّ واضح"
                 onChange={(e) => set('text', e.target.value)}
               />
-            </div>
+            </div>}
           </div>
 
           {existing && (

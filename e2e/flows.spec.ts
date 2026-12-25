@@ -47,17 +47,17 @@ test('create, count, undo, manual entry, zero confirm, reset, complete, next, pe
   await expect(page.getByRole('alert')).toHaveText('اكتب عددًا صحيحًا أكبر من صفر');
   await page.getByLabel('العدد اليومي').fill('100');
   await expect(page.getByLabel('العدد اليومي')).toHaveValue('١٠٠');
-  await page.getByLabel('الوقت').fill('بعد العصر');
-  await page.getByLabel('نص الذكر').fill('أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ');
+  await expect(page.getByLabel('الوقت')).toHaveCount(0); // a name, a number, a unit: nothing else is asked
+  await expect(page.getByLabel('نص الذكر')).toHaveCount(0);
   await page.getByRole('button', { name: 'حفظ' }).click();
-  await addWird(page, { name: 'ورد القرآن', target: '4', unit: 'صفحة', meta: 'سورة الكهف' });
+  await addWird(page, { name: 'ورد القرآن', target: '4', unit: 'صفحة' });
   await addWird(page, { name: 'أذكار الصباح', target: '1' });
 
   await expect(page.getByText('بقيت ٣ أوراد')).toBeVisible();
   await expect(page.getByRole('button', { name: /^ورد القرآن، ٠ من ٤ صفحات/ })).toBeVisible();
 
   await page.getByRole('button', { name: /^الاستغفار،/ }).click();
-  await expect(page.locator('.c-eyebrow')).toHaveText('الاستغفار');
+  await expect(page.locator('.c-text')).toHaveText('الاستغفار');
   await tap(page, 5);
   await expectCount(page, '٥');
   await expect(page.locator('.sq.on')).toHaveCount(5);
@@ -111,7 +111,7 @@ test('create, count, undo, manual entry, zero confirm, reset, complete, next, pe
   await tap(page);
   await expect(page.locator('.c-done-word')).toHaveText('تمّ');
   await page.getByRole('button', { name: /^التالي: الاستغفار/ }).click();
-  await expect(page.locator('.c-eyebrow')).toHaveText('الاستغفار');
+  await expect(page.locator('.c-text')).toHaveText('الاستغفار');
   await expect(page.locator('.c-zone')).toBeFocused();
   await back(page);
   await expect(page.getByRole('button', { name: 'أذكار الصباح، تمّ' })).toBeVisible();
@@ -273,27 +273,32 @@ test('rolls over at midnight while open; yesterday stays in the record', async (
   await expect(page.locator('.weeks li').last().locator('.wk-v')).toHaveText('٠ من ٢');
 });
 
-test('long names and long dhikr text save, with no time set', async ({ page }) => {
+test('a very long dhikr as the name: saved whole, scrolls without counting', async ({ page }) => {
   await openApp(page);
-  const name = 'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير';
-  const text = 'سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيمِ '.repeat(40).trim();
+  const name = 'سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيمِ '.repeat(40).trim();
   await page.getByRole('button', { name: 'أضف وردك الأول' }).click();
   await page.getByLabel('الاسم').fill(name);
   await page.getByLabel('العدد اليومي').fill('10');
-  await page.getByLabel('نص الذكر').fill(text);
   await page.getByRole('button', { name: 'حفظ' }).click();
   await expect(page.getByRole('heading', { name: 'ورد جديد' })).toHaveCount(0);
-  await page.getByRole('button', { name: new RegExp('^' + name) }).click();
-  await expect(page.locator('.c-text')).toHaveText(text);
-  // Scrolling the long text does not count.
-  await page.locator('.c-text-wrap').evaluate((el) => el.scrollTo(0, 200));
+  await page.locator('.t-row').click();
+  await expect(page.locator('.c-text')).toHaveText(name);
+  await page.locator('.c-text').evaluate((el) => el.scrollTo(0, 200));
   await expectCount(page, '٠');
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.fonts === 'ok');
-  await expect(page.getByRole('button', { name: new RegExp('^' + name + '، ٠ من ١٠$') })).toBeVisible();
+  await expect(page.locator('.t-row')).toHaveAttribute('aria-label', new RegExp('^' + name.slice(0, 60)));
 });
 
-test('light theme: paper screens, navy counting, remembered from the first paint', async ({ page }) => {
+test('a dhikr of four lines shows whole beside the grid', async ({ page }) => {
+  await openApp(page);
+  await addWird(page, { name: 'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، يحيي ويميت، وهو على كل شيء قدير، ولا حول ولا قوة إلا بالله العلي العظيم', target: '100' });
+  await page.locator('.t-row').click();
+  await page.waitForTimeout(500);
+  expect(await page.locator('.c-text').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(2);
+});
+
+test('light theme: paper on every screen, counting included, remembered from the first paint', async ({ page }) => {
   await openApp(page);
   await addWird(page, { name: 'أ', target: '10' });
   await page.getByRole('button', { name: 'الخيارات' }).click();
@@ -306,7 +311,7 @@ test('light theme: paper screens, navy counting, remembered from the first paint
   expect(await page.locator('.screen-host .screen').evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
   await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#F8F8FA');
   await page.getByRole('button', { name: /^أ،/ }).click();
-  expect(await bg('.counting')).toBe('rgb(29, 38, 82)');
+  expect(await bg('.counting')).toBe('rgb(248, 248, 250)');
   await back(page);
   await page.reload();
   // Set by the inline script before the app runs: no dark flash on launch.

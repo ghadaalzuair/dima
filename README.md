@@ -10,7 +10,7 @@ One night canvas (`#0E1328`) on every screen, so the iOS status bar (`black-tran
 
 ## Stack
 React 18 · TypeScript · Vite · IndexedDB (no library) · hand-written service worker · Web App Manifest.
-Runtime dependencies: `react`, `react-dom` only. No analytics, no network calls, no accounts.
+Runtime dependencies: `react`, `react-dom` only. No analytics, no accounts. The only network calls belong to the optional reminder (below).
 
 ## Run, test, build
 ```bash
@@ -59,6 +59,14 @@ Bump `DB_VERSION` in `src/lib/db.ts` and add an `if (oldVersion < N)` step in `m
 - Clearing site data, or deleting the home-screen app, erases the data unless a backup was saved.
 - **iPhone:** the home-screen app and the Safari tab have *separate* storage. Install first, then use the installed app; use a backup to move between them.
 - The app requests persistent storage (`navigator.storage.persist()`) on every launch.
+
+## Reminder (ذكّرني بما لم أتمّه)
+A closed web app cannot wake itself, so `server/` (Netlify project `dima-reminders-gz`) sends a web push at the chosen time, only when today is not complete.
+- The server stores: the device's push address, the time, day start, time zone, and the last completed day. Never names or counts.
+- The push is empty; `src/sw.template.js` reads IndexedDB on the device and writes the notification («الاستغفار، ٤٠ من ١٠٠»).
+- `server/netlify/functions/api.mts`: key, save, remove, test. `remind.mts`: every 15 minutes. `server/lib/due.ts`: the rules (tested in `tests/due.test.ts`).
+- The VAPID keys are created by the server on first use and stay in its private Blobs store. Deleting that store breaks every existing subscription.
+- iPhone: works only from the home-screen app (iOS 16.4+).
 
 ## Offline and updates
 The service worker precaches the entire app on the first visit; afterwards it opens fully offline. A new deployment downloads in the background and is applied only when no count is in progress and pending writes are flushed. Updates never touch IndexedDB.

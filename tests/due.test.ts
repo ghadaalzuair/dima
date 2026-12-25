@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueDay, parseSaved, validEndpoint, type Saved } from '../server/lib/due';
+import { dueDay, parseSaved, validEndpoint, type Saved } from '../server/src/due';
 import { roundQuarter, timeLabel } from '../src/lib/push';
 
 const s = (p: Partial<Saved> = {}): Saved => ({

@@ -64,7 +64,7 @@ Bump `DB_VERSION` in `src/lib/db.ts` and add an `if (oldVersion < N)` step in `m
 A closed web app cannot wake itself, so `server/` (Netlify project `dima-reminders-gz`) sends a web push at the chosen time, only when today is not complete.
 - The server stores: the device's push address, the time, day start, time zone, and the last completed day. Never names or counts.
 - The push is empty; `src/sw.template.js` reads IndexedDB on the device and writes the notification («الاستغفار، ٤٠ من ١٠٠»).
-- `server/netlify/functions/api.mts`: key, save, remove, test. `remind.mts`: every 15 minutes. `server/lib/due.ts`: the rules (tested in `tests/due.test.ts`).
+- `server/src/api.ts`: key, save, remove, test. `remind.ts`: every 15 minutes. After a change run `npm run bundle` in `server/` and commit `server/dist/` (deploys install nothing). `server/src/due.ts`: the rules (tested in `tests/due.test.ts`).
 - The VAPID keys are created by the server on first use and stay in its private Blobs store. Deleting that store breaks every existing subscription.
 - iPhone: works only from the home-screen app (iOS 16.4+).
 

@@ -318,4 +318,9 @@ test('light theme: paper on every screen, counting included, remembered from the
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
   await page.waitForFunction(() => document.documentElement.dataset.fonts === 'ok');
   await expect(page.getByRole('button', { name: /^أ، ٠ من ١٠/ })).toBeVisible();
+  // A fresh launch: the splash is paper too, so iOS never picks up navy for the area behind the clock.
+  await page.addInitScript(() => sessionStorage.removeItem('dima.splash'));
+  await page.reload();
+  expect(await bg('#splash')).toBe('rgb(248, 248, 250)');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(248, 248, 250)');
 });

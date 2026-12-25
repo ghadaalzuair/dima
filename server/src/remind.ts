@@ -1,6 +1,5 @@
-import type { Config } from '@netlify/functions';
-import { dueDay, type Saved } from '../../lib/due';
-import { devices, push, sent, vapid } from '../../lib/push';
+import { dueDay, type Saved } from './due';
+import { devices, push, sent, vapid } from './push';
 
 /** Every quarter hour: remind each device whose time has come and whose day is not complete. */
 export default async () => {
@@ -28,5 +27,3 @@ export default async () => {
   }));
   console.log(`devices ${blobs.length}, reminded ${count}`);
 };
-
-export const config: Config = { schedule: '*/15 * * * *' };

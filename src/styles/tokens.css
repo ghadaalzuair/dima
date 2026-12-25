@@ -106,7 +106,7 @@
 
 /* ---- Light theme (الخيارات ← المظهر). Same roles, paper and ink. ----
    Every screen follows it, counting included, and the status-bar area is paper too (the owner's decision).
-   Only the launch splash is always navy. */
+   The launch splash follows it as well. */
 :root[data-theme='light'] {
   color-scheme: light;
   --bg: #F8F8FA;

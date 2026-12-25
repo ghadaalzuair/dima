@@ -3,6 +3,7 @@ import { msUntilNextMidnight } from './lib/dates';
 import { setHapticsEnabled } from './lib/haptics';
 import { isDone } from './lib/model';
 import { pushSupport, syncPush } from './lib/push';
+import { refreshStatusBar } from './lib/statusBar';
 import { useAppState, useStoreApi } from './lib/useStore';
 import { TabBar, type Tab } from './components/TabBar';
 import { Today } from './screens/Today';
@@ -165,6 +166,7 @@ export function App() {
       const light = prefs.theme === 'light' || (prefs.theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = light ? 'light' : 'dark';
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#F8F8FA' : '#1D2652');
+      refreshStatusBar();
     };
     apply();
     try { localStorage.setItem('dima.theme', prefs.theme); } catch { /* private mode: fine */ }

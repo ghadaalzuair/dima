@@ -1,6 +1,6 @@
-import type { Config, Context } from '@netlify/functions';
-import { parseSaved, validEndpoint, type Saved } from '../../lib/due';
-import { body, deviceId, devices, preflight, push, reply, sent, vapid } from '../../lib/push';
+import type { Context } from '@netlify/functions';
+import { parseSaved, validEndpoint, type Saved } from './due';
+import { body, deviceId, devices, preflight, push, reply, sent, vapid } from './push';
 
 export default async (req: Request, context: Context) => {
   const pre = preflight(req);
@@ -38,9 +38,4 @@ export default async (req: Request, context: Context) => {
     }
   }
   return reply({ error: 'not found' }, 404);
-};
-
-export const config: Config = {
-  path: '/api/:action',
-  rateLimit: { action: 'rate_limit', aggregateBy: ['ip', 'domain'], windowSize: 60, windowLimit: 40 },
 };

@@ -5,9 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ديمة</title>
 <meta name="description" content="ديمة — وردك اليومي من الذكر والقرآن، تداوم عليه بهدوء. بياناتك على جهازك وحدك.">
-<!-- One night canvas on every screen: the iOS status bar is translucent with a white clock,
-     drawn over the same colour as the page — never a white strip, never a seam. -->
 <meta name="theme-color" content="#1D2652">
+<script>
+  // المظهر before anything is painted, the splash included (the setting itself lives in IndexedDB; this is its echo).
+  // iOS 26+ takes the colour behind the clock from the first full-width fixed element it meets, which is the splash,
+  // and keeps it: a navy splash in light mode left a navy strip on every screen after it.
+  try {
+    var t = localStorage.getItem('dima.theme');
+    if (t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
+      document.documentElement.dataset.theme = 'light';
+      document.querySelector('meta[name=theme-color]').content = '#F8F8FA';
+    }
+  } catch (e) {}
+</script>
 <meta name="color-scheme" content="dark light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -53,6 +63,10 @@
   #splash p{margin:32px 0 0;font:500 16px/30px 'Noto Naskh Arabic',serif;color:#F3F4FA;opacity:0;transition:opacity .8s ease .6s}
   #splash span{margin-top:2px;font:500 12px/18px 'Plex Arabic',sans-serif;color:#8E98BA;opacity:0;transition:opacity .8s ease .8s}
   #splash.fonts p,#splash.fonts span{opacity:1}
+  [data-theme=light],[data-theme=light]:has(#splash),[data-theme=light] body,[data-theme=light] #splash{background:#F8F8FA}
+  [data-theme=light] #splash .w,[data-theme=light] #splash p{color:#121526}
+  [data-theme=light] #splash .w .dot{fill:#3A4DA6}
+  [data-theme=light] #splash span{color:#5A6078}
   #splash.out{opacity:0;pointer-events:none}
   @media (prefers-reduced-motion: reduce){#splash .w .dot{animation:none}#splash{transition:opacity .3s linear}}
 </style>
@@ -66,11 +80,6 @@
   </div>
 </div>
 <script>
-  // المظهر before the first paint (the setting itself lives in IndexedDB; this is its echo).
-  try {
-    var t = localStorage.getItem('dima.theme');
-    if (t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light';
-  } catch (e) {}
   // The splash shows once per session, never on return from background or on reload.
   try {
     if (sessionStorage.getItem('dima.splash')) document.getElementById('splash').remove();

@@ -10,6 +10,7 @@ import { App } from './App';
 import { requestPersistence } from './lib/db';
 import { Store } from './lib/store';
 import { StoreContext } from './lib/useStore';
+import { refreshStatusBar } from './lib/statusBar';
 import { registerServiceWorker } from './sw-register';
 
 const store = new Store();
@@ -52,6 +53,7 @@ if (splash) {
     appEl.classList.remove('settle');
     setTimeout(() => {
       splash.remove();
+      refreshStatusBar();
       appEl.classList.remove('settle-go');
     }, fade + 150);
   });

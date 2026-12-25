@@ -2,9 +2,13 @@
   "name": "dima-reminders",
   "private": true,
   "type": "module",
-  "dependencies": {
+  "scripts": {
+    "bundle": "node bundle.mjs"
+  },
+  "devDependencies": {
     "@netlify/blobs": "^10.0.0",
     "@netlify/functions": "^5.0.0",
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "esbuild": "^0.28.0"
   }
 }

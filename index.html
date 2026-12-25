@@ -40,16 +40,20 @@
 <style>
   /* Launch splash. Inline so it is the very first frame, before any script runs. */
   html,body{margin:0;background:#1D2652}
-  #splash{position:fixed;inset:0;z-index:50;background:#1D2652;display:flex;align-items:center;justify-content:center;transition:opacity .48s ease}
-  #splash .g{display:flex;flex-direction:column;align-items:center;transform:translateY(-24px)}
+  html:has(#splash){background:#1D2652}
+  /* iOS 26+ home-screen apps start one status bar short (WebKit 301108), leaving a strip under the tab bar.
+     A document as tall as the screen makes iOS hand over the full height; the 100lvh cap means no extra scroll elsewhere. */
+  @media (display-mode: standalone){html{min-height:100vh;min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
+  #splash{position:fixed;inset:0;z-index:50;background:#1D2652;display:flex;align-items:center;justify-content:center;transition:opacity .7s ease}
+  #splash .g{display:flex;flex-direction:column;align-items:center;transform:translateY(-35px)}
   #splash .w{width:118px;height:69px;color:#F3F4FA;display:block;overflow:visible}
-  #splash .w .dot{transform-box:fill-box;animation:drop .62s cubic-bezier(.3,0,.2,1) both}
-  #splash .w .d2{animation-delay:.12s}#splash .w .d3{animation-delay:.24s}#splash .w .d4{animation-delay:.36s}
+  #splash .w .dot{transform-box:fill-box;animation:drop .9s cubic-bezier(.3,0,.2,1) both}
+  #splash .w .d2{animation-delay:.2s}#splash .w .d3{animation-delay:.4s}#splash .w .d4{animation-delay:.6s}
   @keyframes drop{0%{transform:translateY(-46px);opacity:0}55%{opacity:1}78%{transform:translateY(3px)}100%{transform:none;opacity:1}}
-  #splash p{margin:40px 0 0;font:500 22px/42px 'Noto Naskh Arabic',serif;color:#F3F4FA;opacity:0;transition:opacity .5s ease}
-  #splash span{margin-top:2px;font:500 13px/18px 'Plex Arabic',sans-serif;color:#8E98BA;opacity:0;transition:opacity .5s ease .1s}
+  #splash p{margin:32px 0 0;font:500 16px/30px 'Noto Naskh Arabic',serif;color:#F3F4FA;opacity:0;transition:opacity .8s ease .6s}
+  #splash span{margin-top:2px;font:500 12px/18px 'Plex Arabic',sans-serif;color:#8E98BA;opacity:0;transition:opacity .8s ease .8s}
   #splash.fonts p,#splash.fonts span{opacity:1}
-  #splash.out{opacity:0}
+  #splash.out{opacity:0;pointer-events:none}
   @media (prefers-reduced-motion: reduce){#splash .w .dot{animation:none}#splash{transition:opacity .3s linear}}
 </style>
 </head>

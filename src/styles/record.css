@@ -1,6 +1,6 @@
 /* السجل */
 .r-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); padding: var(--s-6) var(--gutter) 0 var(--s-2); }
-.r-head > div:first-child { padding-inline-start: calc(var(--gutter) - var(--s-2)); }
+
 .r-head h1 { font: var(--t-display); white-space: nowrap; }
 .r-head h1 .yr { color: var(--fg-subtle); }
 .r-head .sub { display: block; font: var(--t-secondary); color: var(--fg-subtle); }

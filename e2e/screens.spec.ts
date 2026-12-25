@@ -82,9 +82,9 @@ test('first launch: splash, empty state, new wird', async ({ page }) => {
   await iphoneInsets(page);
   await page.waitForTimeout(200);
   await page.screenshot({ path: `${OUT}/00a-splash-drops.png` });
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(2000);
   await page.screenshot({ path: `${OUT}/00b-splash.png` });
-  await page.waitForTimeout(1700);
+  await page.waitForTimeout(2600);
   await page.screenshot({ path: `${OUT}/12-empty-today.png` });
   await page.getByRole('button', { name: 'أضف وردك الأول' }).click();
   await page.waitForTimeout(500);

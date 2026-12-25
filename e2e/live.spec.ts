@@ -7,7 +7,7 @@ test.skip(!process.env.LIVE_URL, 'set LIVE_URL to verify the deployed site');
 test('live site: fonts, service worker, installable, offline', async ({ page, context, browserName }, info) => {
   await page.goto(LIVE);
   await page.waitForFunction(() => document.documentElement.dataset.fonts === 'ok', null, { timeout: 20000 });
-  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 6000 });
+  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 9000 });
   await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated', null, { timeout: 20000 });
   const sw = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;

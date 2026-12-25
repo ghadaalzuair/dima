@@ -24,7 +24,7 @@ const tab = (page: Page, name: 'اليوم' | 'السجل') =>
 test('first launch: splash, then an empty Today with real fonts and dark status edge', async ({ page }) => {
   await openApp(page, { splash: true });
   await expect(page.locator('#splash')).toBeVisible();
-  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 5000 });
+  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 8000 });
   await expect(page.getByRole('heading', { name: '٢٢ جمادى الآخرة' })).toBeVisible();
   await expect(page.getByText('الأربعاء، ٢ ديسمبر ٢٠٢٦')).toBeVisible();
   await expect(page.getByRole('button', { name: 'أضف وردك الأول' })).toBeVisible();

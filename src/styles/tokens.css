@@ -79,7 +79,7 @@
   --t-dhikr-l: 500 1.625rem/3rem var(--font-text);  /* ≤ 60 characters */
   --t-dhikr-m: 500 1.375rem/2.625rem var(--font-text);   /* ≤ 160 */
   --t-dhikr-s: 500 1.1875rem/2.25rem var(--font-text);  /* longer: smaller, never cut */
-  --t-hadith: 500 1.375rem/2.5rem var(--font-text);
+  --t-hadith: 500 1rem/1.875rem var(--font-text);
   --t-field-text: 500 1.125rem/2.125rem var(--font-text);
 
   /* ---- space (4-pt scale) ---- */

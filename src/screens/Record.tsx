@@ -156,7 +156,7 @@ export function Record() {
               {weekdayName(selected)} {ar(hijri(selected).d)} {HIJRI_MONTHS[hijri(selected).m - 1]}
               {selected === today ? '، اليوم' : ''}
             </h2>
-            <span className="c">{sel.n > 0 ? STATE_WORD[stateOf(sel)] : ''}</span>
+            <span className="c">{sel.n === 0 ? '' : stateOf(sel) === 'none' ? (selected === today ? 'لم تبدأ بعد' : 'لم تبدأ فيه') : STATE_WORD[stateOf(sel)]}</span>
           </div>
           {selEntries.length === 0 ? (
             <p className="none">لا يوجد سجل لهذا اليوم.</p>

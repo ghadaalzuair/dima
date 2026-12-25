@@ -35,14 +35,18 @@ createRoot(appEl).render(
   </StrictMode>,
 );
 
-// Launch: the splash holds about a second (the drops fall once), then dissolves while Today settles.
+// Launch: the splash holds three seconds, long enough to read the hadith (a tap skips it), then dissolves while Today settles.
 // Data loads underneath; we never wait on it longer than the hold.
 if (splash) {
-  const hold = reduce ? 700 : 1150;
-  const fade = reduce ? 300 : 480;
+  const hold = reduce ? 2400 : 3000;
+  const fade = reduce ? 300 : 700;
   const wait = Math.max(0, hold - performance.now());
   const maxData = new Promise((r) => setTimeout(r, 1600));
-  Promise.all([new Promise((r) => setTimeout(r, wait)), Promise.race([ready, maxData])]).then(() => {
+  const held = new Promise<void>((r) => {
+    setTimeout(r, wait);
+    splash.addEventListener('pointerdown', () => r(), { once: true });
+  });
+  Promise.all([held, Promise.race([ready, maxData])]).then(() => {
     splash.classList.add('out');
     appEl.classList.add('settle-go');
     appEl.classList.remove('settle');

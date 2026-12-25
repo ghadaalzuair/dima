@@ -302,6 +302,9 @@ test('light theme: paper screens, navy counting, remembered from the first paint
   await back(page);
   const bg = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await bg('.screen-host .screen')).toBe('rgb(248, 248, 250)');
+  // No navy strip behind the clock in light.
+  expect(await page.locator('.screen-host .screen').evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#F8F8FA');
   await page.getByRole('button', { name: /^أ،/ }).click();
   expect(await bg('.counting')).toBe('rgb(29, 38, 82)');
   await back(page);

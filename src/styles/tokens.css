@@ -105,8 +105,8 @@
 }
 
 /* ---- Light theme (الخيارات ← المظهر). Same roles, paper and ink. ----
-   The counting screen stays navy in both themes (the original design), and on an installed iPhone the
-   status-bar area stays navy too: iOS fixes the clock's colour (white) at install, so it needs a dark edge. */
+   The counting screen stays navy in both themes (the original design). The status-bar area is paper like the
+   rest of the screen: no navy strip in light (the owner's decision). */
 :root[data-theme='light'] {
   color-scheme: light;
   --bg: #F8F8FA;

@@ -140,6 +140,7 @@ export function App() {
     const apply = () => {
       const light = prefs.theme === 'light' || (prefs.theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#F8F8FA' : '#1D2652');
     };
     apply();
     try { localStorage.setItem('dima.theme', prefs.theme); } catch { /* private mode: fine */ }

@@ -185,7 +185,7 @@ export function Options({ onBack }: { onBack: () => void }) {
             <p className="o-hadith" lang="ar">«كَانَ عَمَلُهُ دِيمَةً»</p>
             <span className="o-src">متفق عليه</span>
             <p className="o-hint">
-              ديمة: المطر الدائم في سكون. وردٌ يومي تداوم عليه، على جهازك وحدك، بلا حسابات ولا إعلانات.
+              ديمة: المطر الدائم في سكون. وردٌ يومي تداوم عليه.
             </p>
           </section>
         </div>
